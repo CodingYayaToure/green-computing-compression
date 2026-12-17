@@ -1,11 +1,18 @@
+# Compilation
 build/
 bin/
-.venv/
+*.o
+
+# Données SDRBench (volumineuses, à retélécharger)
 data/*.f32
+data/*.dat
+
+# Python
+.venv/
 __pycache__/
-*.aux
-*.log
-*.out
-*.toc
-*.fls
-*.fdb_latexmk
+*.pyc
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store

@@ -90,10 +90,10 @@ def main(summary_path, runs_path, out):
     # 1-2. Énergie et temps par répétition
     per_algo_panels(s, "energy_per_rep_j_mean", "energy_per_rep_j_std",
                     "énergie par répétition (J)", out, "fig1_energie_vs_n",
-                    "Énergie CPU (PowerJoular, processus) par répétition — moyenne ± écart-type sur 10 runs")
+                    "Énergie CPU (PowerJoular, processus) par répétition, moyenne ± écart-type sur 10 runs")
     per_algo_panels(s, "time_per_rep_s_mean", "time_per_rep_s_std",
                     "temps par répétition (s)", out, "fig2_temps_vs_n",
-                    "Temps par répétition (compression + décompression + calcul) — moyenne ± écart-type")
+                    "Temps par répétition (compression + décompression + calcul), moyenne ± écart-type")
 
     # 3. Erreur
     fig, axes = plt.subplots(1, 3, figsize=(10, 3.3))
