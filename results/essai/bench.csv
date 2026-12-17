@@ -1,0 +1,4 @@
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+gauss,zfp,full,512,0.0001,0,synthetic,80,0.029332,5.040260,6.300325e-02,0.991826,0.848695,3.199675,2.3878,4.864e-05,105.13,4.227e-15,2.381e-02,nan,1.48833,ok
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+gauss,zfp,full,512,0.0001,0,synthetic,79,0.032725,5.000213,6.329383e-02,0.962379,0.831483,3.206305,2.3878,4.864e-05,105.13,4.227e-15,2.381e-02,nan,1.48833,ok

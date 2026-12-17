@@ -1,0 +1,6 @@
+date=2026-12-17T21:59:26+01:00
+cmd=./bin/gc_bench -a gauss -n 128 -c zfp -e 1e-4 -r 0 -i data/CLDHGH_1_1800_3600.f32 --dims 3600,1800 --offset 1000,500
+governor=performance
+kernel=7.0.0-48-generic
+pid=62773
+exit=0

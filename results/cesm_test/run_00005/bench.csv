@@ -1,0 +1,4 @@
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+matmul,zfp,full,64,0.0001,0,sdrbench,8566,0.000786,5.000234,5.837303e-04,1.655103,1.265004,2.079368,2.6031,1.878e-05,102.16,nan,nan,nan,0.165699,ok
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+matmul,zfp,full,64,0.0001,0,sdrbench,7502,0.000492,5.000646,6.665751e-04,1.672659,1.265485,2.061793,2.6031,1.878e-05,102.16,nan,nan,nan,0.165699,ok

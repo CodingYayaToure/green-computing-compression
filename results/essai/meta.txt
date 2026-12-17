@@ -1,0 +1,6 @@
+date=2026-12-17T20:57:06+01:00
+cmd=./bin/gc_bench -a gauss -n 512 -c zfp -T 5
+governor=schedutil
+kernel=7.0.0-48-generic
+pid=54330
+exit=0

@@ -1,0 +1,1089 @@
+% ======================================================================
+%  Rapport de projet Green Computing
+%  Consommation d'énergie d'algorithmes d'algèbre linéaire sur matrices
+%  brutes et compressées (zfp, SZ3), mesurée avec PowerJoular
+%  Auteur : YAYA TOURE, M2 CHPS, Université de Perpignan Via Domitia
+%  Compilation : latexmk -pdf rapport.tex   (ou pdflatex x2)
+% ======================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Langue, polices, mise en page ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true,ItemLabels=\textbullet}
+\usepackage{lmodern}
+\usepackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+
+% ---------- Maths, tableaux, unités ----------
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,multirow,longtable,array}
+\usepackage[locale=FR,group-minimum-digits=4]{siunitx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+% ---------- Figures, schémas ----------
+\usepackage{graphicx}
+\usepackage{caption,subcaption}
+\captionsetup{font=small,labelfont={bf,color=upvdteal},format=hang,labelsep=colon}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{fadings,arrows.meta,positioning,shapes.geometric,shapes.misc,calc,fit,backgrounds,shadows,decorations.pathreplacing}
+
+% ---------- Code, algorithmes, encadrés ----------
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ---------- En-têtes, liens ----------
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% ---------- Couleurs (charte UPVD) ----------
+\definecolor{upvdorange}{HTML}{EF7D00}
+\definecolor{upvdteal}{HTML}{1A6E86}
+\definecolor{upvddark}{HTML}{0F3D4C}
+\definecolor{upvdlight}{HTML}{E8F2F5}
+\definecolor{zfpblue}{HTML}{0072B2}
+\definecolor{szorange}{HTML}{D55E00}
+\definecolor{greenok}{HTML}{2E8B57}
+\definecolor{codebg}{HTML}{F5F7F8}
+\definecolor{termbg}{HTML}{300A24}
+
+\hypersetup{colorlinks=true,linkcolor=upvdteal,citecolor=upvdorange,urlcolor=upvdteal,
+  pdftitle={Green Computing : énergie de l'algèbre linéaire sur matrices compressées},
+  pdfauthor={YAYA TOURE}}
+
+% ---------- Titres de sections ----------
+\titleformat{\section}{\Large\bfseries\color{upvddark}}{\colorbox{upvdorange}{\makebox[1.4em]{\color{white}\thesection}}}{0.6em}{}[{\color{upvdteal}\titlerule[0.8pt]}]
+\titleformat{\subsection}{\large\bfseries\color{upvdteal}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{upvddark}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.2ex}{1.4ex}
+
+% ---------- En-tête / pied ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{upvdteal}Green Computing : zfp, SZ3 et PowerJoular}
+\fancyhead[R]{\small\color{upvdteal}M2 CHPS, UPVD}
+\fancyfoot[L]{\small YAYA TOURE}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{upvdteal}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Listings ----------
+\lstdefinestyle{bash}{language=bash,basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},
+  frame=leftline,framerule=2pt,rulecolor=\color{upvdorange},xleftmargin=6pt,framexleftmargin=4pt,
+  keywordstyle=\color{upvdteal}\bfseries,commentstyle=\color{gray}\itshape,stringstyle=\color{szorange},
+  breaklines=true,columns=fullflexible,showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {×}{{$\times$}}1 {→}{{$\rightarrow$}}1 {ï}{{\"i}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {â}{{\^a}}1 {ë}{{\"e}}1}
+\lstdefinestyle{ccode}{style=bash,language=C}
+\lstset{style=bash}
+
+% ---------- Encadrés ----------
+\newtcolorbox{resultat}[1][]{enhanced,colback=upvdlight,colframe=upvdteal,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,title={#1},attach boxed title to top left={yshift=-2mm,xshift=3mm},
+  boxed title style={colback=upvdteal,arc=1pt}}
+\newtcolorbox{attention}[1][]{enhanced,colback=orange!6,colframe=upvdorange,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,title={#1},attach boxed title to top left={yshift=-2mm,xshift=3mm},
+  boxed title style={colback=upvdorange,arc=1pt}}
+
+% ---------- Macros ----------
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\ninf}[1]{\norm{#1}_\infty}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\fichier}[1]{\textcolor{upvddark}{\texttt{#1}}}
+\newcommand{\brut}{\textsf{brut}}
+\newcommand{\zfp}{\textcolor{zfpblue}{\textsf{zfp}}}
+\newcommand{\szt}{\textcolor{szorange}{\textsf{SZ3}}}
+\renewcommand{\algorithmicrequire}{\textbf{Entrée :}}
+\renewcommand{\algorithmicensure}{\textbf{Sortie :}}
+\floatname{algorithm}{Algorithme}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+\renewcommand{\listalgorithmname}{Liste des algorithmes}
+
+% ---------- Styles TikZ communs ----------
+\tikzset{
+  boite/.style={draw=upvdteal,fill=upvdlight,rounded corners=3pt,thick,align=center,
+     minimum height=1.05cm,text width=#1,font=\small},
+  boite/.default=2.6cm,
+  boiteo/.style={draw=upvdorange,fill=orange!8,rounded corners=3pt,thick,align=center,
+     minimum height=1.05cm,text width=#1,font=\small},
+  boiteo/.default=2.6cm,
+  donnee/.style={draw=upvddark,fill=white,cylinder,shape border rotate=90,aspect=0.18,
+     minimum height=1.2cm,minimum width=1.7cm,align=center,font=\footnotesize,thick},
+  fleche/.style={-{Stealth[length=2.6mm]},thick,draw=upvddark},
+  flechep/.style={-{Stealth[length=2.2mm]},thick,dashed,draw=upvdorange},
+  etiq/.style={font=\scriptsize\itshape,text=upvddark,align=center},
+}
+
+% ======================================================================
+% Couverture : moderne par défaut ; \couvertureclassiquetrue pour l'ancienne
+\newif\ifcouvertureclassique
+\ifdefined\classique\couvertureclassiquetrue\else\couvertureclassiquefalse\fi
+\begin{document}
+
+% ======================================================================
+%  PAGE DE GARDE
+% ======================================================================
+\ifcouvertureclassique
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % bandeau latéral et fond
+  \fill[upvddark] (current page.north west) rectangle ([xshift=1.1cm]current page.south west);
+  \fill[upvdorange] ([xshift=1.1cm]current page.north west) rectangle ([xshift=1.35cm]current page.south west);
+  % losanges décoratifs (rappel du logo)
+  \begin{scope}[shift={([xshift=-1.6cm,yshift=-3.0cm]current page.north east)},rotate=45]
+    \foreach \s/\o/\c in {4.6/0.10/upvdteal, 3.4/0.16/upvdorange, 2.2/0.22/upvdteal}{
+      \fill[\c,opacity=\o] (-\s/2,-\s/2) rectangle (\s/2,\s/2);}
+    \draw[upvdteal,opacity=0.5,line width=0.6pt] (-2.9,-2.9) rectangle (2.9,2.9);
+  \end{scope}
+  % motif "circuit" bas de page
+  \begin{scope}[shift={([xshift=2.2cm,yshift=3.2cm]current page.south west)},upvdteal!35,line width=0.8pt]
+    \foreach \y/\l in {0/8.5,0.45/6.2,0.9/10.4,1.35/4.8}{
+      \draw (0,\y) -- (\l,\y); \fill (\l,\y) circle (2.2pt);
+      \draw (\l,\y) -- ++(0.6,0.3);}
+  \end{scope}
+  % bas de page coloré
+  \fill[upvddark] ([xshift=1.35cm]current page.south west) rectangle ([yshift=2.3cm]current page.south east);
+  \node[anchor=west,text=white,font=\small] at ([xshift=2.2cm,yshift=1.45cm]current page.south west)
+    {Université de Perpignan Via Domitia};
+  \node[anchor=west,text=upvdorange!80,font=\small\bfseries] at ([xshift=2.2cm,yshift=0.85cm]current page.south west)
+    {Année universitaire 2026-2027 \quad$\bullet$\quad Décembre 2026};
+\end{tikzpicture}
+
+\vspace*{-0.6cm}
+\hspace*{0.6cm}\includegraphics[height=2.4cm]{images/logo_upvd.png}
+
+\vspace{1.8cm}
+\hspace*{0.9cm}\begin{minipage}{0.84\textwidth}\raggedright
+  {\color{upvdorange}\normalsize\bfseries MASTER 2 CALCUL HAUTE PERFORMANCE ET SIMULATION}\\[2mm]
+  {\color{upvdteal}\normalsize Module \textbf{Green Computing}, rapport de projet}\\[0.9cm]
+  {\color{upvddark}\fontsize{24}{29}\selectfont\bfseries Énergie, performance\\[1mm] et précision de l'algèbre\\[1mm] linéaire sur matrices\\[1mm] compressées}\\[0.6cm]
+  {\color{upvdteal}\rule{0.9\linewidth}{1.4pt}}\\[3mm]
+  {\large\itshape\color{upvddark!85} Mesure avec PowerJoular de la consommation du produit matriciel,
+   de l'élimination de Gauss et de Cholesky sur des blocs SDRBench bruts,
+   compressés par zfp et par SZ3}
+\end{minipage}
+
+\vspace{1.4cm}
+\hspace*{0.9cm}\begin{tikzpicture}
+  \node[draw=upvdteal,fill=upvdlight,rounded corners=4pt,line width=1pt,inner sep=9pt,text width=6.3cm,align=left] (a) {
+    {\color{upvdorange}\footnotesize\bfseries RÉALISÉ PAR}\\[1mm]
+    {\Large\bfseries\color{upvddark} YAYA TOURE}\\[1mm]
+    {\small Étudiant en Master 2\\ Calcul Haute Performance et Simulation}};
+  \node[draw=upvdorange,fill=orange!7,rounded corners=4pt,line width=1pt,inner sep=9pt,text width=5.6cm,align=left,right=0.6cm of a] (b) {
+    {\color{upvdteal}\footnotesize\bfseries RESPONSABLE DU COURS}\\[1mm]
+    {\Large\bfseries\color{upvddark} Pr Matthieu Martel}\\[1mm]
+    {\small Université de Perpignan\\ Via Domitia}};
+\end{tikzpicture}
+
+\vspace{1.1cm}
+\hspace*{0.9cm}\begin{tikzpicture}[every node/.style={font=\footnotesize\bfseries,text=white,rounded corners=2pt,inner sep=4pt}]
+  \node[fill=upvdteal] (t1) {PowerJoular / RAPL};
+  \node[fill=zfpblue,right=2mm of t1] (t2) {zfp 1.0.1};
+  \node[fill=szorange,right=2mm of t2] (t3) {SZ3 3.4};
+  \node[fill=upvddark,right=2mm of t3] (t4) {SDRBench CESM-ATM};
+  \node[fill=upvdorange,right=2mm of t4] (t5) {C / double};
+\end{tikzpicture}
+\end{titlepage}
+\else
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \coordinate (NW) at (current page.north west);
+  \coordinate (NE) at (current page.north east);
+  % ---- panneau sombre central ----
+  \fill[upvddark] ([yshift=-5.2cm]NW) rectangle ([yshift=-19.6cm]NE);
+  % ---- matrice stylisée (blocs de données) à droite ----
+  \begin{scope}[shift={([xshift=-8.9cm,yshift=-5.75cm]NE)}]
+    \pgfmathsetseed{42}
+    \foreach \i in {0,...,14}{
+      \foreach \j in {0,...,24}{
+        \pgfmathsetmacro{\mv}{0.5+0.5*sin(\i*23+\j*17)*cos(\j*11-\i*7)}
+        \pgfmathsetmacro{\mo}{max(0.04,min(0.85,(0.15+0.75*\mv)*(\i/14)*(0.3+0.7*\i/14)+0.06*rnd))}
+        \pgfmathsetmacro{\mc}{ifthenelse(\mv>0.72,1,0)}
+        \ifdim\mc pt>0.5pt
+          \fill[upvdorange,opacity=\mo] (\i*0.56,-\j*0.56) rectangle ++(0.48,-0.48);
+        \else
+          \fill[upvdteal!70!white,opacity=\mo] (\i*0.56,-\j*0.56) rectangle ++(0.48,-0.48);
+        \fi
+      }}
+    % un bloc 4x4 mis en évidence (unité de compression de zfp)
+    \draw[white,line width=1.2pt] (9*0.56-0.04,-6*0.56+0.04) rectangle ++(4*0.56,-4*0.56);
+    \node[white,font=\sffamily\scriptsize,anchor=north west] at (9*0.56-0.04,-10*0.56-0.05) {bloc $4\times4$};
+  \end{scope}
+  % ---- dégradé pour fondre la matrice sous le titre ----
+  \fill[upvddark,path fading=east,opacity=0.95] ([yshift=-5.2cm]NW) rectangle ([yshift=-19.6cm,xshift=14cm]NW);
+  % ---- filet orange ----
+  \fill[upvdorange] ([yshift=-19.6cm]NW) rectangle ([yshift=-19.85cm]NE);
+  % ---- en-tête blanc ----
+  \node[anchor=north west,inner sep=0] at ([xshift=1.8cm,yshift=-1.4cm]NW) {\includegraphics[height=2.5cm]{images/logo_upvd.png}};
+  \node[anchor=north east,align=right,font=\sffamily,text=upvdteal] at ([xshift=-1.8cm,yshift=-1.9cm]NE)
+     {{\small\bfseries MASTER 2}\\[-0.5mm]{\small Calcul Haute Performance}\\[-0.5mm]{\small et Simulation}\\[1.5mm]{\footnotesize\color{upvdorange}\bfseries Année 2026-2027}};
+  % ---- contenu du panneau ----
+  \node[anchor=north west,text width=12.2cm,align=left,font=\sffamily] at ([xshift=2.2cm,yshift=-6.6cm]NW) {
+    {\color{upvdorange}\small\bfseries R\,A\,P\,P\,O\,R\,T\quad D\,E\quad P\,R\,O\,J\,E\,T}\\[3mm]
+    {\color{white!75!upvdteal}\large Module Green Computing}\\[9mm]
+    {\color{white}\fontsize{27}{33}\selectfont\bfseries Énergie, performance\\ et précision de l'algèbre\\ linéaire sur matrices\\ compressées\par}\vspace{8mm}
+    {\color{upvdorange}\rule{3.2cm}{2.2pt}}\\[6mm]
+    {\color{white!85!upvdteal}\normalsize Mesure avec PowerJoular de la consommation\\ du produit matriciel, de Gauss et de Cholesky\\ sur des blocs SDRBench, bruts ou compressés\\ par zfp et par SZ3}
+  };
+  % ---- bloc auteurs ----
+  \node[anchor=north west,align=left,font=\sffamily] (aut) at ([xshift=2.2cm,yshift=-21.0cm]NW) {
+    {\color{upvdorange}\scriptsize\bfseries R\,É\,A\,L\,I\,S\,É\quad P\,A\,R}\\[2mm]
+    {\color{upvddark}\LARGE\bfseries YAYA TOURE}\\[1.5mm]
+    {\color{upvddark!80}\small Étudiant en Master 2}\\
+    {\color{upvddark!80}\small Calcul Haute Performance et Simulation}};
+  \draw[upvdorange,line width=1.2pt] ([xshift=11.3cm,yshift=-21.0cm]NW) -- ++(0,-2.55);
+  \node[anchor=north west,align=left,font=\sffamily] at ([xshift=11.9cm,yshift=-21.0cm]NW) {
+    {\color{upvdorange}\scriptsize\bfseries R\,E\,S\,P\,O\,N\,S\,A\,B\,L\,E\quad D\,U\quad C\,O\,U\,R\,S}\\[2mm]
+    {\color{upvddark}\LARGE\bfseries Pr Matthieu Martel}\\[1.5mm]
+    {\color{upvddark!80}\small Université de Perpignan}\\
+    {\color{upvddark!80}\small Via Domitia}};
+  % ---- mots-clés ----
+  \node[anchor=west,font=\sffamily\footnotesize,text=upvdteal] at ([xshift=2.2cm,yshift=-25.4cm]NW)
+    {PowerJoular \textbullet{} RAPL \textbullet{} zfp 1.0.1 \textbullet{} SZ3 3.4 \textbullet{} SDRBench CESM-ATM \textbullet{} C, double précision};
+  % ---- pied ----
+  \draw[upvdteal,line width=0.6pt] ([xshift=2.2cm,yshift=1.9cm]current page.south west) -- ([xshift=-1.8cm,yshift=1.9cm]current page.south east);
+  \node[anchor=west,font=\sffamily\small\bfseries,text=upvddark] at ([xshift=2.2cm,yshift=1.35cm]current page.south west) {Université de Perpignan Via Domitia};
+  \node[anchor=east,font=\sffamily\small,text=upvddark] at ([xshift=-1.8cm,yshift=1.35cm]current page.south east) {Décembre 2026};
+\end{tikzpicture}
+\end{titlepage}
+\fi
+
+% ======================================================================
+%  RÉSUMÉ
+% ======================================================================
+\pagenumbering{roman}
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+Les compresseurs avec perte de champs scientifiques, comme zfp et SZ, réduisent l'empreinte mémoire et les entrées-sorties des codes de simulation. Ce projet mesure ce qu'ils coûtent en énergie, en temps et en précision quand on les place au milieu d'un calcul d'algèbre linéaire. Trois noyaux écrits en C (produit matriciel naïf en $O(n^3)$, élimination de Gauss avec pivot partiel, factorisation de Cholesky) sont exécutés sur des blocs $n\times n$ ($n=64$ à $512$) extraits du champ CLDHGH du jeu CESM-ATM de SDRBench, sans compression puis après compression et décompression par zfp~1.0.1 et SZ3~3.4 à la même borne d'erreur relative $10^{-4}$. L'énergie du processus est mesurée par PowerJoular (compteurs RAPL) sur un portable HP 15s sous Ubuntu, avec 10~runs par configuration, soit 720~runs.
+
+Trois résultats ressortent. (1)~Le surcoût énergétique de la compression décroît avec $n$, car elle coûte $O(n^2)$ quand le calcul coûte $O(n^3)$ : il passe de $\times3$ à $\times7$ à $n=64$ à $\times1{,}0$ (produit matriciel) et $\times1{,}3$ à $\times1{,}6$ (solveurs) à $n=512$. (2)~La puissance du processus reste entre 3,5 et 7,6~W quelle que soit la méthode : l'énergie suit le temps. (3)~La précision dépend du conditionnement bien plus que du compresseur : Cholesky, sur une matrice SPD bien conditionnée, garde une erreur $\ninf{x-\mathbf 1}$ de $2\cdot10^{-4}$ à $1{,}6\cdot10^{-2}$, alors que Gauss sur le bloc brut ($\kappa$ de $3\cdot10^{6}$ à $2\cdot10^{9}$) ne garde aucun chiffre exact. À borne égale, SZ3 compresse 1,5 à 3,8~fois mieux, et zfp est 6 à 18~fois plus précis. Le rapport discute honnêtement les limites de la mesure (base à 0~J, échantillonnage à 1~s) et donne toutes les commandes pour reproduire chaque figure.
+
+\medskip
+\noindent\textbf{Mots-clés :} Green Computing, efficacité énergétique, compression avec perte, zfp, SZ3, PowerJoular, RAPL, SDRBench, conditionnement, algèbre linéaire dense.
+
+\clearpage
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ======================================================================
+\section{Introduction}
+% ======================================================================
+\subsection{Contexte et motivation}
+Les simulations de climat, de cosmologie ou de combustion produisent des téraoctets de champs en virgule flottante. Stocker, transférer ou garder en mémoire ces données coûte cher, en temps comme en énergie. Les compresseurs avec perte \emph{à erreur bornée}, au premier rang desquels zfp~\cite{lindstrom2014zfp} et la famille SZ~\cite{di2016sz,liang2022sz3}, garantissent qu'aucune valeur reconstruite ne s'écarte de plus d'une tolérance fixée par l'utilisateur, tout en atteignant des taux de compression de 3 à plus de 100.
+
+La question énergétique est double. D'un côté, compresser réduit le volume à écrire ou à transférer, et donc l'énergie des entrées-sorties ; Wilkins \emph{et al.}~\cite{wilkins2025compress} montrent que ce gain peut dépasser le coût de la compression pour les écritures parallèles. De l'autre, compresser et décompresser consomme du calcul, et l'erreur introduite se propage dans les traitements qui suivent. Ce projet étudie le second cas : que coûte la compression quand les données compressées servent ensuite à un calcul d'algèbre linéaire ?
+
+\subsection{Objectifs du projet}
+Le sujet~\cite{sujet} demande de :
+\begin{enumerate}
+  \item implémenter en C le produit matriciel classique, l'élimination de Gauss avec pivot partiel et la factorisation de Cholesky ;
+  \item lire des blocs carrés $n\times n$ extraits des jeux de données SDRBench~\cite{zhao2020sdrbench} ;
+  \item intégrer zfp et SZ (API C) pour compresser et décompresser ces blocs, et opérer sur des blocs compressés quand c'est possible ;
+  \item mesurer avec PowerJoular~\cite{noureddine2022powerjoular} l'énergie et le temps des versions brute, zfp et SZ en fonction de $n$, sur une dizaine de runs ;
+  \item produire des courbes comparant consommation, temps et qualité numérique, puis analyser le compromis et recommander une méthode.
+\end{enumerate}
+
+\subsection{Contributions et organisation du rapport}
+\begin{itemize}
+  \item Un banc de mesure C complet (\fichier{gc\_bench}) avec une couche de compression commune à zfp et SZ3, des tests de justesse et des scripts de campagne (section~\ref{sec:methode}).
+  \item Une campagne de 720 runs sur des données réelles CESM-ATM, analysée en énergie, temps, puissance, taux de compression et erreur (section~\ref{sec:resultats}).
+  \item Une explication quantitative des résultats : modèle de surcoût $O(n^2)/O(n^3)$ et borne de perturbation $\kappa(A)\,\norm{\delta A}/\norm{A}$ (section~\ref{sec:analyse}).
+  \item Une discussion franche des limites de la mesure (section~\ref{sec:limites}), une comparaison zfp/SZ3 et des recommandations (sections~\ref{sec:comparaison} et~\ref{sec:reco}).
+  \item Un guide de reproduction qui relie chaque figure et chaque chiffre à un fichier et à une commande (section~\ref{sec:repro}).
+\end{itemize}
+
+% ======================================================================
+\section{Notions et état de l'art}
+% ======================================================================
+\subsection{Compression avec perte à erreur bornée}
+Pour un tableau $a$ et une borne absolue $\varepsilon_{\text{abs}}$, un compresseur à erreur bornée garantit $\max_{ij}|\tilde a_{ij}-a_{ij}|\le\varepsilon_{\text{abs}}$, où $\tilde a$ est le tableau reconstruit. On exprime souvent la borne relativement à l'étendue des valeurs : $\varepsilon_{\text{abs}} = e\,(\max a - \min a)$, ici avec $e = 10^{-4}$.
+
+\paragraph{zfp} \cite{lindstrom2014zfp} découpe le tableau en blocs de $4^d$ valeurs ($4\times4$ en 2D), aligne les exposants de chaque bloc, applique une transformée orthogonale proche d'une DCT, puis code les coefficients plan de bits par plan de bits. En mode \emph{précision fixe} (\cmd{zfp\_stream\_set\_accuracy}), il s'arrête dès que la tolérance est garantie. Le découpage en blocs indépendants permet en principe un accès aléatoire et des opérations par bloc.
+
+\paragraph{SZ3} \cite{liang2022sz3,di2016sz} prédit chaque valeur à partir de ses voisines déjà reconstruites (interpolation ou régression), quantifie l'erreur de prédiction dans des intervalles de largeur $2\varepsilon_{\text{abs}}$, puis code les indices par Huffman et un compresseur sans perte (zstd). Il exploite donc toute la tolérance accordée, ce qui donne en général de meilleurs taux que zfp, au prix d'une erreur plus proche de la borne.
+
+\subsection{Mesure logicielle de l'énergie}
+Les processeurs Intel et AMD récents exposent des compteurs RAPL (\emph{Running Average Power Limit}) qui estiment l'énergie consommée par le paquet CPU, et parfois par la DRAM. Sous Linux ils sont lisibles dans \fichier{/sys/class/powercap}. PowerJoular~\cite{noureddine2022powerjoular} lit ces compteurs une fois par seconde et attribue à un processus une part de la puissance CPU proportionnelle à son temps d'utilisation du processeur. C'est donc une \emph{estimation} logicielle, pas une mesure au wattmètre, avec une résolution temporelle d'une seconde. Cette résolution impose de répéter les calculs courts pendant plusieurs secondes (section~\ref{sec:protocole}).
+
+\subsection{Travaux liés}
+SDRBench~\cite{zhao2020sdrbench} fournit des jeux de données scientifiques réels (CESM-ATM, Hurricane Isabel, Nyx, \dots) utilisés comme référence pour évaluer les compresseurs. Wilkins \emph{et al.}~\cite{wilkins2025compress} mesurent l'énergie de SZ, zfp et d'autres compresseurs sur ces données et montrent que la compression réduit l'énergie totale lorsqu'elle évite des entrées-sorties coûteuses ; leur étude porte sur le stockage et le transfert, pas sur un calcul en aval. Notre travail se place dans ce cadre, du côté du calcul : les données restent en mémoire et on mesure seulement le surcoût de la compression et son effet sur la solution.
+
+% ======================================================================
+\section{Méthodologie}\label{sec:methode}
+% ======================================================================
+\subsection{Plateforme expérimentale}
+\begin{table}[H]
+\centering
+\caption{Plateforme et logiciels utilisés pour la campagne.}\label{tab:plateforme}
+\begin{tabularx}{0.92\textwidth}{>{\bfseries\color{upvddark}}l >{\raggedright\arraybackslash}X}
+\toprule
+Machine & Ordinateur portable HP Laptop 15s-eq0xxx (processeur AMD Ryzen ; modèle exact dans \fichier{results/cesm/cpuinfo.txt}) \\
+Système & Ubuntu (Linux), machine sur secteur, aucune autre application ouverte \\
+Fréquence & gouverneur \cmd{performance} (\cmd{cpupower frequency-set -g performance}), relevé dans chaque \fichier{meta.txt} \\
+Mesure d'énergie & PowerJoular 2.0.0, compteurs RAPL lus via \fichier{/sys/class/powercap}, 1 échantillon/s, mode processus (\cmd{-p PID}) \\
+Compilateur & gcc 15, options \cmd{-O2} sans \cmd{-march=native} (même binaire pour tous les runs) \\
+Compresseurs & zfp 1.0.1 (\cmd{libzfp-dev}), SZ3 3.4 compilé depuis les sources (API C \cmd{sz3c.h}) \\
+Analyse & Python 3, pandas, numpy, matplotlib \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Données : SDRBench, CESM-ATM, champ CLDHGH}
+Les données viennent de SDRBench~\cite{zhao2020sdrbench}, jeu \textbf{CESM-ATM} (modèle atmosphérique du \emph{Community Earth System Model}). Le champ choisi est \textbf{CLDHGH} (fraction de nuages hauts), un tableau 2D de $1800\times3600$ valeurs float32 little-endian, dans sa version brute (\emph{raw}). Le fichier \fichier{CLDHGH\_1\_1800\_3600.f32} a été téléchargé avec le paquet Python \cmd{sdrbench} dans un environnement virtuel, puis placé dans \fichier{data/}.
+
+Pour chaque taille $n\in\{64,128,256,512\}$, le bloc $n\times n$ est lu à partir de l'\emph{offset} $(x,y)=(1000,500)$, la dimension $x$ (3600) variant le plus vite (\cmd{--dims 3600,1800 --offset 1000,500}). Les blocs de tailles différentes sont donc emboîtés : ils partagent le même coin supérieur gauche. Le bloc est normalisé par $\max|a_{ij}|$ (valeur \cmd{scale} conservée dans le CSV). Ce choix d'un seul bloc rend les tailles comparables mais lie aussi les résultats au contenu de cette zone (section~\ref{sec:limites}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % champ global
+  \fill[upvdlight] (0,0) rectangle (9,4.5);
+  \shade[left color=upvdteal!10,right color=upvdteal!35,opacity=0.7] (0,0) rectangle (9,4.5);
+  \draw[thick,upvddark] (0,0) rectangle (9,4.5);
+  \node[anchor=north west,font=\small\bfseries,text=upvddark] at (0,4.5) {CESM-ATM / CLDHGH : $3600\times1800$ (float32)};
+  \draw[-{Stealth},thick] (0,-0.35) -- (2,-0.35) node[right,font=\scriptsize]{$x$ (3600, rapide)};
+  \draw[-{Stealth},thick] (-0.35,4.5) -- (-0.35,2.5) node[below,font=\scriptsize,rotate=90,anchor=south]{$y$ (1800)};
+  % blocs emboîtés (échelle 1 unité = 400 valeurs)
+  \coordinate (o) at (2.5,3.1);
+  \foreach \n/\c in {512/upvdorange!25,256/upvdorange!45,128/upvdorange!70,64/upvdorange}{
+    \pgfmathsetmacro{\s}{\n/400*1.0}
+    \fill[\c] (o) rectangle ++(\s,-\s);
+    \draw[upvdorange!70!black] (o) rectangle ++(\s,-\s);}
+  \fill[upvddark] (o) circle (1.5pt);
+  \node[font=\scriptsize,anchor=south east] at (o) {offset $(1000,500)$};
+  \node[font=\scriptsize,anchor=west] at (3.85,1.75) {$n=512$};
+  \draw[decorate,decoration={brace,amplitude=4pt},thick] (2.5,1.75) -- (2.5,3.1) ;
+  % légende
+  \node[boiteo=4.2cm,anchor=west] at (9.6,3.1) {Bloc $n\times n$, emboîtés :\\ $n = 64,\,128,\,256,\,512$};
+  \node[boite=4.2cm,anchor=west] at (9.6,1.5) {normalisation $a\leftarrow a/\max|a|$\\ puis stockage float32 de $A$};
+  \draw[fleche] (5.1,2.4) -- (9.6,3.0);
+\end{tikzpicture}
+\caption{Extraction des blocs dans le champ CLDHGH (schéma, échelle approximative).}\label{fig:blocs}
+\end{figure}
+
+\subsection{Les trois algorithmes}\label{sec:algos}
+Tous les calculs se font en double précision ; seule la matrice $A$ est stockée en float32, le format natif des données SDRBench, et c'est ce tableau qui est compressé. Le vecteur solution exact est $x^\star=\mathbf 1=(1,\dots,1)^T$ et le second membre est $b = A\,x^\star$, calculé une fois pour toutes \emph{sur la matrice non compressée}. L'écart $\ninf{x-\mathbf 1}$ mesure donc ce que la compression coûte en précision.
+
+\paragraph{Produit matriciel naïf.} $C=A\cdot A$ par la triple boucle $i,j,k$ ($2n^3$ flops). On multiplie $A$ par elle-même pour n'avoir qu'une matrice à compresser. L'accès à $A$ par colonnes dans la boucle interne n'est pas contigu, ce qui rend le noyau sensible au cache dès que $A$ ne tient plus dans le cache de dernier niveau.
+
+\begin{algorithm}[H]
+\caption{Élimination de Gauss avec pivot partiel (\fichier{src/algos.c}, \cmd{gauss\_solve})}\label{alg:gauss}
+\begin{algorithmic}[1]
+\Require $A\in\mathbb R^{n\times n}$, $b\in\mathbb R^n$
+\Ensure $x$ tel que $Ax=b$
+\For{$k=1$ \textbf{à} $n$}
+  \State $p\gets\arg\max_{i\ge k}|a_{ik}|$ \Comment{pivot partiel}
+  \If{$a_{pk}=0$} \Return \textsc{singulière} \EndIf
+  \State échanger les lignes $k$ et $p$ de $A$ et de $b$
+  \For{$i=k+1$ \textbf{à} $n$}
+    \State $\ell\gets a_{ik}/a_{kk}$ ;\quad $a_{i,k+1:n}\gets a_{i,k+1:n}-\ell\,a_{k,k+1:n}$ ;\quad $b_i\gets b_i-\ell\,b_k$
+  \EndFor
+\EndFor
+\For{$i=n$ \textbf{à} $1$} \Comment{remontée}
+  \State $x_i\gets\bigl(b_i-\sum_{j>i}a_{ij}x_j\bigr)/a_{ii}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Élimination de Gauss} (algorithme~\ref{alg:gauss}) : environ $\tfrac23n^3$ flops. Comme le demande le sujet, elle est appliquée au bloc brut $A$ ; l'option \cmd{--shift S} du banc permet de résoudre $(A+S\,I)x=b$, une variante mieux conditionnée qui n'a pas été utilisée dans la campagne.
+
+\begin{algorithm}[H]
+\caption{Cholesky-Banachiewicz et résolution (\fichier{src/algos.c}, \cmd{cholesky\_solve})}\label{alg:chol}
+\begin{algorithmic}[1]
+\Require $A$ symétrique définie positive (seul le triangle inférieur est lu), $b$
+\Ensure $x$ tel que $Ax=b$
+\For{$i=1$ \textbf{à} $n$}
+  \For{$j=1$ \textbf{à} $i$}
+    \State $s\gets a_{ij}-\sum_{k<j}\ell_{ik}\ell_{jk}$
+    \If{$i=j$} \If{$s\le0$} \Return \textsc{non SPD} \EndIf\ \State $\ell_{ii}\gets\sqrt s$
+    \Else\ \State $\ell_{ij}\gets s/\ell_{jj}$ \EndIf
+  \EndFor
+\EndFor
+\State résoudre $Ly=b$ (descente), puis $L^Tx=y$ (remontée)
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Cholesky} (algorithme~\ref{alg:chol}) : environ $\tfrac13n^3$ flops. Un bloc de données n'est pas symétrique défini positif ; on construit donc $A=B^TB+n\,I$ à partir du bloc $B$. Cette matrice est SPD par construction et son conditionnement est borné : $\kappa_2(A)=\dfrac{\sigma_{\max}(B)^2+n}{\sigma_{\min}(B)^2+n}\le1+\dfrac{\sigma_{\max}(B)^2}{n}$. La construction de $B^TB$ ($O(n^3)$) se fait hors de la boucle mesurée. Comme le code ne lit que le triangle inférieur, une compression qui casse la symétrie ne fait pas échouer l'algorithme ; elle pourrait en revanche rendre $A$ non définie positive (statut \cmd{not\_spd}), ce qui n'est jamais arrivé dans la campagne.
+
+\subsection{Intégration de zfp et SZ3}\label{sec:compression}
+La couche \fichier{src/compress.c} offre la même interface pour \cmd{none}, \cmd{zfp} et \cmd{sz3}. Les deux compresseurs reçoivent la \textbf{même borne absolue} $\varepsilon_{\text{abs}}=e\,(\max A-\min A)$ avec $e=10^{-4}$, calculée sur la matrice effectivement compressée (donc sur $B^TB+nI$ pour Cholesky) :
+\begin{itemize}
+  \item zfp : mode précision fixe, \cmd{zfp\_stream\_set\_accuracy(zfp, eps\_abs)} ;
+  \item SZ3 : \cmd{SZ\_compress\_args} en mode \cmd{ABS} avec la même tolérance.
+\end{itemize}
+Ce réglage commun est le seul qui rend la comparaison équitable : les deux compresseurs ont le droit à la même erreur maximale, et l'on compare ce qu'ils en font. Le mode \emph{taux fixe} de zfp (\cmd{--zfp-rate}) est disponible mais ne garantit aucune borne ; il n'a pas été utilisé.
+
+\paragraph{Stratégie.} Le sujet laisse le choix entre compresser et décompresser chaque bloc en entier, et opérer sur des blocs compressés. Deux stratégies sont implémentées :
+\begin{itemize}
+  \item \textbf{full} (utilisée pour toute la campagne, les trois algorithmes) : à chaque répétition, compression de $A$, décompression, conversion en double, puis calcul (figure~\ref{fig:pipeline}) ;
+  \item \textbf{tiles} (produit matriciel seulement) : $A$ est découpée en tuiles $T\times T$ compressées séparément, et chaque produit de tuiles décompresse ses deux opérandes à la volée. La mémoire reste faible (A compressée + 2 tuiles) au prix de $2(n/T)^3$ décompressions. C'est la manière d'« opérer sur des blocs compressés » permise par les API publiques ; le calcul directement dans le domaine transformé de zfp n'est pas exposé par son API C et n'a pas été fait.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+  \node[donnee] (bloc) {Bloc\\SDRBench\\$n\times n$};
+  \node[boite=2.2cm,right=0.7cm of bloc] (prep) {Préparation\\$A$, $b=A\mathbf 1$\\(hors boucle)};
+  \node[boiteo=2.0cm,right=0.9cm of prep] (comp) {Compression\\zfp / SZ3\\$\varepsilon_{\text{abs}}$};
+  \node[donnee,right=0.6cm of comp,fill=orange!10] (flux) {Flux\\compressé\\$\times$ taux};
+  \node[boiteo=2.3cm,right=0.6cm of flux] (decomp) {Décompression\\$\tilde A$ (float32)};
+  \node[boite=2.2cm,below=1.3cm of decomp] (calc) {Calcul en double\\ $\tilde A\tilde A$, Gauss\\ ou Cholesky};
+  \node[boite=2.4cm,left=1.0cm of calc] (qual) {Qualité (après boucle)\\ PSNR$(A,\tilde A)$, résidu,\\ $\ninf{x-\mathbf 1}$};
+  \node[boite=2.4cm,left=1.0cm of qual,fill=white] (csv) {Une ligne CSV\\ temps, taux,\\ erreurs, statut};
+  \draw[fleche] (bloc) -- (prep);
+  \draw[fleche] (prep) -- (comp);
+  \draw[fleche] (comp) -- (flux);
+  \draw[fleche] (flux) -- (decomp);
+  \draw[fleche] (decomp) -- (calc);
+  \draw[fleche] (calc) -- (qual);
+  \draw[fleche] (qual) -- (csv);
+  \begin{scope}[on background layer]
+    \node[draw=upvdorange,dashed,thick,rounded corners=6pt,fill=orange!3,inner sep=8pt,fit=(comp)(flux)(decomp)(calc)] (boucle) {};
+  \end{scope}
+  \node[anchor=south east,font=\scriptsize\bfseries,text=upvdorange] at (boucle.north east) {boucle mesurée, répétée $\ge5$ s (PowerJoular)};
+  \draw[flechep] (calc.east) -- ++(0.5,0) |- node[etiq,pos=0.25,right]{répétition\\suivante} (comp.north east);
+  \node[etiq,below=0.1cm of prep] {$b$ calculé\\sur $A$ brute};
+\end{tikzpicture}
+\caption{Pipeline d'un run compressé (stratégie \emph{full}) : compression $\rightarrow$ décompression $\rightarrow$ calcul, répété dans la boucle mesurée.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Chaîne de mesure de l'énergie}
+La figure~\ref{fig:chaine} résume comment un joule mesuré arrive dans les figures. Le script \fichier{scripts/measure.sh} lance \cmd{gc\_bench} en arrière-plan avec un délai de 2~s (le temps que PowerJoular s'attache au processus), démarre \cmd{powerjoular -p PID}, attend la fin du calcul et un dernier échantillon, puis arrête PowerJoular par \cmd{SIGTERM}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+  \node[boite=1.8cm,fill=upvddark!10] (cpu) {CPU AMD\\ compteurs\\ RAPL};
+  \node[boite=2.0cm,right=1.05cm of cpu] (sys) {Linux\\ \texttt{powercap}\\ \texttt{/sys/class}};
+  \node[boiteo=2.0cm,right=1.05cm of sys] (pj) {PowerJoular 2.0\\ 1 éch./s\\ \texttt{-p PID}};
+  \node[donnee,right=1.05cm of pj] (pjcsv) {\texttt{pj.csv-}\\\texttt{<PID>.csv}};
+  \node[boite=2.3cm,right=1.05cm of pjcsv] (sum) {\texttt{summarize.py}\\ $E=\sum_t P_t\cdot1\,\mathrm s$};
+  \node[boiteo=2.1cm,below=1.3cm of cpu] (bench) {\texttt{gc\_bench}\\ (processus\\ mesuré)};
+  \node[boite=2.4cm,right=1.05cm of bench] (meas) {\texttt{measure.sh}\\ délai 2 s,\\ \texttt{SIGTERM}};
+  \node[donnee,right=1.05cm of meas] (bcsv) {\texttt{bench.csv}\\ \texttt{meta.txt}};
+  \node[boite=2.5cm,below=1.3cm of sum] (out) {\texttt{runs.csv}\\ \texttt{summary.csv}\\ $\to$ figures};
+  \draw[fleche] (cpu) -- node[etiq,above=2pt]{énergie\\paquet} (sys);
+  \draw[fleche] (sys) -- (pj);
+  \draw[fleche] (pj) -- node[etiq,above=2pt]{puiss.\\proc.} (pjcsv);
+  \draw[fleche] (pjcsv) -- (sum);
+  \draw[fleche] (bench) -- node[etiq,left]{charge\\CPU} (cpu);
+  \draw[fleche] (meas) -- (bench);
+  \draw[fleche] (meas.north) -- node[etiq,right]{lance et\\arrête} (pj.south west);
+  \draw[fleche] (bench.south) -- ++(0,-0.4) -| (bcsv.south);
+  \draw[fleche] (bcsv.east) -- ++(0.6,0) |- ($(sum.south)+(-0.4,-0.6)$) -- ($(sum.south)+(-0.4,0)$);
+  \draw[fleche] (sum) -- (out);
+\end{tikzpicture}
+\caption{Chaîne de mesure : de RAPL aux fichiers analysés.}\label{fig:chaine}
+\end{figure}
+
+\paragraph{Énergie par répétition.} PowerJoular donne une puissance moyenne $P_t$ (en W) par seconde $t$. L'énergie d'un run est $E_{\text{run}}=\sum_t P_t\times1\,\mathrm s$ (les valeurs négatives, qui signalent un échantillon invalide, sont ignorées). Chaque run mesuré est suivi d'un \emph{run de base} (\cmd{-r 0}) qui fait la même préparation sans aucune répétition. On définit :
+\begin{equation}
+  E_{\text{rep}}=\frac{E_{\text{run}}-\overline{E_{\text{base}}}}{R},\qquad
+  t_{\text{rep}}=\frac{t_{\text{boucle}}}{R},\qquad
+  \bar P = \frac{E_{\text{rep}}}{t_{\text{rep}}},
+\end{equation}
+où $R$ est le nombre de répétitions faites pendant au moins 5~s. Une répétition compressée inclut la compression, la décompression et le calcul.
+
+\subsection{Protocole de campagne}\label{sec:protocole}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[boite=2.4cm] (n) {\textbf{4 tailles}\\$n=64,128,$\\$256,512$};
+  \node[boite=2.4cm,right=0.35cm of n] (a) {\textbf{3 algorithmes}\\matmul, Gauss,\\Cholesky};
+  \node[boite=2.4cm,right=0.35cm of a] (c) {\textbf{3 méthodes}\\brut, zfp, SZ3\\$e=10^{-4}$};
+  \node[boite=2.4cm,right=0.35cm of c] (r) {\textbf{10 runs}\\ par configuration};
+  \node[boiteo=2.6cm,right=0.35cm of r] (x) {$\times$\,2\\ (mesure + base)\\ = \textbf{720 runs}};
+  \draw[fleche] (n)--(a); \draw[fleche] (a)--(c); \draw[fleche] (c)--(r); \draw[fleche] (r)--(x);
+  % détail d'un run
+  \node[boiteo=3.4cm,below=1.5cm of a,xshift=0.6cm] (m) {Run mesuré\\ \texttt{-r 1 -T 5}\\ boucle $\ge$ 5 s, $R$ répétitions};
+  \node[boite=3.0cm,right=0.8cm of m] (b) {Run de base\\ \texttt{-r 0}\\ préparation seule};
+  \node[boite=2.2cm,right=0.8cm of b,fill=white] (s) {pause 1 s\\ (refroidir)};
+  \draw[fleche] (m)--(b); \draw[fleche] (b)--(s);
+  \draw[flechep] (s.south) -- ++(0,-0.5) -| node[etiq,pos=0.25,below]{configuration suivante} (m.south);
+  \draw[fleche,upvdteal] (r.south) -- ++(0,-0.5) -| (m.north);
+  \node[etiq,left=0.2cm of m,text width=2.6cm] {\texttt{campaign.sh}\\ boucles imbriquées\\ $n\to$ algo $\to$ méthode $\to$ run};
+\end{tikzpicture}
+\caption{Protocole de la campagne : 36 configurations $\times$ 10 runs $\times$ 2 (mesure et base).}\label{fig:protocole}
+\end{figure}
+
+Une répétition dure de 60~µs (Cholesky brut, $n=64$) à 1~s (produit matriciel, $n=512$). Une durée minimale de boucle de 5~s garantit au moins 5 échantillons PowerJoular par run. Les configurations sont parcourues dans l'ordre $n$, algorithme, méthode, et les 10 runs d'une configuration se suivent ; une pause d'une seconde sépare deux runs. La campagne complète a duré environ 2 à 3~h.
+
+\subsection{Métriques}
+\begin{table}[H]
+\centering
+\caption{Métriques calculées pour chaque run (colonnes de \fichier{bench.csv} et \fichier{summary.csv}).}\label{tab:metriques}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Métrique} & \textbf{Définition} \\
+\midrule
+$E_{\text{rep}}$ (J) & énergie par répétition, moyenne et écart-type sur 10 runs \\
+$t_{\text{rep}}$ (s) & temps de boucle divisé par $R$ \\
+Surcoût & $E_{\text{rep}}^{\text{comp}}/E_{\text{rep}}^{\text{brut}}$ (même algo, même $n$), avec propagation des écarts-types \\
+$\bar P$ (W) & puissance moyenne attribuée au processus, $E_{\text{rep}}/t_{\text{rep}}$ \\
+Taux & taille float32 de $A$ / taille du flux compressé \\
+PSNR (dB) & $20\log_{10}\bigl((\max A-\min A)/\mathrm{RMSE}(A,\tilde A)\bigr)$ \\
+$\ninf{x-\mathbf 1}$ & erreur sur la solution (Gauss, Cholesky) ; $x^\star=\mathbf 1$ \\
+Résidu & $\ninf{\tilde Ax-b}/(\ninf{\tilde A}\ninf{x})$, sur la matrice \emph{réellement} résolue : vérifie le solveur \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ======================================================================
+\section{Résultats}\label{sec:resultats}
+% ======================================================================
+Tous les chiffres de cette section viennent de \fichier{figures/chiffres\_cles.csv}, lui-même calculé à partir de \fichier{summary.csv} (10 runs par configuration). Les barres d'erreur sont des écarts-types.
+
+\subsection{Vue d'ensemble : le tableau \texttt{summary.csv}}
+La figure~\ref{fig:terminal} montre le tableau agrégé de la campagne complète, tel qu'affiché dans le terminal de la machine de mesure. Chaque ligne est une configuration (algorithme, compresseur, $n$) résumée sur 10 runs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/terminal_summary_cesm.png}
+\caption{Capture du terminal : \fichier{results/cesm/summary.csv} de la campagne complète (36 configurations, 10 runs chacune), produit par \cmd{scripts/summarize.py}.}\label{fig:terminal}
+\end{figure}
+
+\subsection{Énergie et temps en fonction de $n$}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_energie_vs_n.pdf}
+\caption{Énergie par répétition en fonction de $n$ (échelles log-log, moyenne $\pm$ écart-type sur 10 runs).}\label{fig:energie}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_temps_vs_n.pdf}
+\caption{Temps par répétition en fonction de $n$ (échelles log-log).}\label{fig:temps}
+\end{figure}
+
+L'énergie suit le coût du calcul (figures~\ref{fig:energie} et~\ref{fig:temps}). Entre $n=256$ et $n=512$, l'énergie brute est multipliée par 21,7 pour le produit matriciel (pente locale $\approx n^{4,4}$), 8,4 pour Gauss ($\approx n^{3,1}$) et 10,1 pour Cholesky ($\approx n^{3,3}$). La pente du produit matriciel dépasse $n^3$ : à $n=512$, la matrice $A$ et le résultat $C$ en double occupent 6~Mo et sortent du cache, si bien que le noyau naïf devient limité par la mémoire (section~\ref{sec:flop}).
+
+\begin{table}[H]
+\centering
+\caption{Énergie et temps par répétition à $n=512$ (moyenne $\pm$ écart-type, 10 runs).}\label{tab:n512}
+\begin{tabular}{l l S[table-format=1.3] S[table-format=1.3] S[table-format=4.1] S[table-format=1.2]}
+\toprule
+\textbf{Algorithme} & \textbf{Méthode} & {$E_{\text{rep}}$ (J)} & {$\sigma_E$ (J)} & {$t_{\text{rep}}$ (ms)} & {$\bar P$ (W)} \\
+\midrule
+\multirow{3}{*}{Produit matriciel} & brut & 5.444 & 0.595 & 1053.4 & 5.20 \\
+ & zfp & 5.439 & 0.493 & 1065.8 & 5.12 \\
+ & SZ3 & 5.705 & 0.616 & 1041.0 & 5.50 \\
+\midrule
+\multirow{3}{*}{Gauss} & brut & 0.233 & 0.010 & 41.6 & 5.75 \\
+ & zfp & 0.345 & 0.008 & 56.1 & 6.17 \\
+ & SZ3 & 0.299 & 0.003 & 48.6 & 6.16 \\
+\midrule
+\multirow{3}{*}{Cholesky} & brut & 0.167 & 0.006 & 26.4 & 6.36 \\
+ & zfp & 0.268 & 0.005 & 41.7 & 6.43 \\
+ & SZ3 & 0.247 & 0.003 & 38.6 & 6.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Puissance moyenne du processus}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig7_puissance_moyenne.pdf}
+\caption{Puissance moyenne attribuée au processus, $\bar P=E_{\text{rep}}/t_{\text{rep}}$ (contrôle de cohérence).}\label{fig:puissance}
+\end{figure}
+La puissance du processus reste entre 3,5 et 7,6~W, sans écart systématique entre brut et compressé (figure~\ref{fig:puissance}). Sur cette machine, l'énergie par répétition est donc en pratique « puissance quasi constante $\times$ temps » : les conclusions en énergie et en temps vont dans le même sens. Un creux est visible à $n=256$ pour les trois algorithmes ; il est discuté en section~\ref{sec:limites}.
+
+\subsection{Surcoût de la compression}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_surcout_vs_n.pdf}
+\caption{Surcoût énergétique : énergie compressée / énergie brute (1 = pas de surcoût).}\label{fig:surcout}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Surcoût énergétique $E^{\text{comp}}_{\text{rep}}/E^{\text{brut}}_{\text{rep}}$ (et surcoût en temps entre parenthèses).}\label{tab:surcout}
+\begin{tabular}{l c c c c}
+\toprule
+\textbf{Algorithme / méthode} & $n=64$ & $n=128$ & $n=256$ & $n=512$ \\
+\midrule
+Produit matriciel, zfp & 2,88 (2,25) & 1,58 (1,65) & 1,08 (1,10) & \textbf{1,00} (1,01) \\
+Produit matriciel, SZ3 & 3,86 (3,00) & 1,53 (1,55) & 0,90 (1,20) & \textbf{1,05} (0,99) \\
+Gauss, zfp & 3,97 (5,27) & 3,33 (3,33) & 1,99 (1,30) & \textbf{1,48} (1,35) \\
+Gauss, SZ3 & 5,86 (7,22) & 3,04 (2,99) & 1,64 (1,23) & \textbf{1,28} (1,17) \\
+Cholesky, zfp & 7,12 (6,42) & 3,79 (3,80) & 2,35 (2,14) & \textbf{1,60} (1,58) \\
+Cholesky, SZ3 & 6,56 (6,45) & 3,39 (3,31) & 2,30 (1,94) & \textbf{1,48} (1,46) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{resultat}[Ce qu'il faut retenir]
+Le surcoût de la compression \textbf{baisse avec $n$} pour les trois algorithmes (figure~\ref{fig:surcout}, tableau~\ref{tab:surcout}). Pour le produit matriciel il disparaît dès $n=256$ (rapport $\approx1$ dans le bruit de mesure) ; pour Gauss et Cholesky il reste de 28~\% à 60~\% à $n=512$. À cette taille, SZ3 coûte un peu moins que zfp pour les deux solveurs.
+\end{resultat}
+
+\subsection{Répartition du temps dans une répétition compressée}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_repartition_temps.pdf}
+\caption{Part de la compression, de la décompression et du calcul dans le temps de boucle (barre gauche : zfp, droite : SZ3).}\label{fig:repartition}
+\end{figure}
+La figure~\ref{fig:repartition} explique le tableau~\ref{tab:surcout}. Pour le produit matriciel, la compression et la décompression ne pèsent plus que 2 à 3~\% du temps à $n=512$. Pour Gauss et Cholesky, dont le calcul est 2 à 6 fois plus léger que $2n^3$, elles en représentent encore 29 à 40~\%. SZ3 compresse plus lentement que zfp aux petites tailles, mais décompresse nettement plus vite ; à $n=512$ la somme des deux est plus faible pour SZ3, d'où son surcoût moindre sur les solveurs.
+
+\subsection{Taux de compression et qualité de la matrice}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig5_ratio_vs_psnr.pdf}
+\caption{Taux de compression en fonction du PSNR de la matrice reconstruite, à borne égale $e=10^{-4}$.}\label{fig:ratio}
+\end{figure}
+
+À borne égale, les deux compresseurs ne font pas le même choix (figure~\ref{fig:ratio}). SZ3 utilise toute la tolérance (PSNR $\approx85$~dB) et compresse mieux : $\times3{,}9$ à $\times6{,}0$ sur le bloc brut, $\times7$ à $\times24$ sur la matrice SPD de Cholesky. zfp reste très en dessous de la borne (PSNR de 102 à 109~dB, soit une erreur quadratique 10 à 20 fois plus faible) et compresse moins : $\times2{,}6$ à $\times3{,}1$ sur le bloc brut, $\times3{,}7$ à $\times6{,}3$ sur la matrice SPD. Le taux varie avec $n$ de façon non monotone, avec un pic à $n=256$ pour les deux : il dépend du contenu du bloc (zones plus ou moins lisses) plus que de sa taille.
+
+\begin{table}[H]
+\centering
+\caption{Taux de compression et PSNR de $\tilde A$ (le bloc brut sert au produit matriciel et à Gauss).}\label{tab:taux}
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Matrice} & \textbf{Compresseur} & $n=64$ & $n=128$ & $n=256$ & $n=512$ \\
+\midrule
+\multirow{2}{*}{Bloc brut} & zfp : taux / PSNR & 2,60 / 102,2 & 2,63 / 102,9 & 3,05 / 105,5 & 2,75 / 105,5 \\
+ & SZ3 : taux / PSNR & 3,93 / 84,9 & 4,32 / 84,9 & 6,02 / 84,9 & 4,98 / 84,9 \\
+\midrule
+\multirow{2}{*}{$B^TB+nI$} & zfp : taux / PSNR & 3,65 / 107,1 & 4,43 / 103,3 & 6,29 / 104,4 & 4,52 / 108,7 \\
+ & SZ3 : taux / PSNR & 7,23 / 85,3 & 9,70 / 85,1 & 24,09 / 85,8 & 14,08 / 85,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Précision de la solution}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_erreur_vs_n.pdf}
+\caption{Qualité numérique : $\ninf{x-\mathbf 1}$ pour Gauss et Cholesky, PSNR de $\tilde A$ pour le produit matriciel.}\label{fig:erreur}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Erreur sur la solution $\ninf{x-\mathbf 1}$.}\label{tab:erreur}
+\begin{tabular}{l c c c c}
+\toprule
+\textbf{Algorithme / méthode} & $n=64$ & $n=128$ & $n=256$ & $n=512$ \\
+\midrule
+Gauss, brut & \num{5.0e-11} & \num{9.7e-10} & \num{7.4e-9} & \num{4.9e-7} \\
+Gauss, zfp & \cellcolor{orange!15}\num{1.06} & \cellcolor{orange!15}\num{11.6} & \cellcolor{orange!15}\num{31.0} & \cellcolor{orange!15}\num{36.6} \\
+Gauss, SZ3 & \cellcolor{orange!25}\num{18.2} & \cellcolor{orange!25}\num{32.2} & \cellcolor{orange!25}\num{24.4} & \cellcolor{orange!25}\num{149.7} \\
+\midrule
+Cholesky, brut & \num{4.9e-15} & \num{1.0e-14} & \num{3.6e-14} & \num{9.8e-14} \\
+Cholesky, zfp & \cellcolor{green!10}\num{1.7e-4} & \cellcolor{green!10}\num{5.3e-4} & \cellcolor{green!10}\num{1.5e-3} & \cellcolor{green!10}\num{9.2e-4} \\
+Cholesky, SZ3 & \cellcolor{green!6}\num{2.0e-3} & \cellcolor{green!6}\num{4.6e-3} & \cellcolor{green!6}\num{8.5e-3} & \cellcolor{green!6}\num{1.6e-2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Cholesky} reste exploitable : $\ninf{x-\mathbf 1}$ de $2\cdot10^{-4}$ à $9\cdot10^{-4}$ avec zfp, de $2\cdot10^{-3}$ à $1{,}6\cdot10^{-2}$ avec SZ3. zfp est 6 à 18 fois plus précis, conformément à son PSNR plus élevé.
+  \item \textbf{Gauss sur le bloc brut} est inutilisable une fois compressé : $\ninf{x-\mathbf 1}$ va de 1 à 37 (zfp) et de 18 à 150 (SZ3), soit aucun chiffre exact, alors que le brut donne $5\cdot10^{-11}$ à $5\cdot10^{-7}$. Le résidu reste pourtant de l'ordre de $10^{-16}$ : le solveur est stable, il résout exactement \emph{un autre système}. Ce n'est pas un bogue (section~\ref{sec:cond}).
+  \item \textbf{Produit matriciel} : l'erreur sur $C$ n'a pas été mesurée (colonne \cmd{prod\_rel\_err} à NaN, section~\ref{sec:limites}) ; seul le PSNR de l'entrée est disponible (85 à 105~dB).
+\end{itemize}
+
+% ======================================================================
+\section{Analyse}\label{sec:analyse}
+% ======================================================================
+\subsection{Pourquoi le surcoût décroît : $O(n^2)$ contre $O(n^3)$}
+Compresser ou décompresser une matrice de $n^2$ valeurs coûte un temps proportionnel à $n^2$ ; le calcul coûte $\alpha n^3$ avec $\alpha=2$ (produit), $\tfrac23$ (Gauss) ou $\tfrac13$ (Cholesky). Avec une puissance à peu près constante, le surcoût s'écrit
+\begin{equation}\label{eq:surcout}
+  \frac{E^{\text{comp}}}{E^{\text{brut}}}\approx\frac{c\,n^2+\alpha\,\gamma\,n^3}{\alpha\,\gamma\,n^3}
+  = 1+\frac{c}{\alpha\,\gamma}\cdot\frac1n,
+\end{equation}
+où $c$ est le coût par valeur de la compression et de la décompression, et $\gamma$ le coût d'un flop. Le surcoût en excès décroît donc en $1/n$, et d'autant plus vite que l'algorithme fait beaucoup de flops par donnée. Cela explique l'ordre observé à $n=512$ : produit ($\alpha=2$, et $\gamma$ élevé car limité par la mémoire) $<$ Gauss ($\alpha=\tfrac23$) $<$ Cholesky ($\alpha=\tfrac13$). Entre $n=64$ et $n=512$ ($\times8$), l'excès de Cholesky zfp passe de 5,4 à 0,58 en temps, soit une division par 9,3, proche du facteur 8 prédit. Les écarts viennent des effets de cache et du taux de compression qui varie avec $n$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1.6cm,y=0.9cm]
+  \fill[orange!8] (0.5,0) rectangle (3,4.6);
+  \fill[upvdlight] (3,0) rectangle (5.6,4.6);
+  \draw[-{Stealth},thick] (0,0) -- (5.9,0) node[right,font=\small]{$n$ (log)};
+  \draw[-{Stealth},thick] (0,0) -- (0,4.8) node[above,font=\small]{temps ou énergie par répétition (log)};
+  \foreach \x/\l in {1/64,2/128,3/256,4/512,5/1024}{\draw (\x,0.06)--(\x,-0.06) node[below,font=\scriptsize]{\l};}
+  \draw[upvdorange,very thick] (0.6,1.05) -- (5.5,3.5) node[right,font=\scriptsize,align=left]{(dé)compression\\ pente 2 : $O(n^2)$};
+  \draw[upvdteal,very thick] (0.6,0.09) -- (5.5,4.5) node[right,font=\scriptsize,align=left]{calcul\\ pente 3 : $O(n^3)$};
+  \fill[upvddark] (3,2.25) circle (2.2pt);
+  \draw[dashed,upvddark] (3,2.25) -- (3,0);
+  \node[font=\scriptsize,align=center] at (1.75,3.7) {la compression domine :\\ surcoût élevé};
+  \node[font=\scriptsize,align=center] at (4.3,0.9) {le calcul domine :\\ surcoût $\to1$};
+\end{tikzpicture}
+\caption{Modèle de surcoût (schéma qualitatif, échelles logarithmiques) : au-delà du croisement, le calcul en $O(n^3)$ masque la compression en $O(n^2)$.}\label{fig:croisement}
+\end{figure}
+
+\subsection{Énergie par opération}\label{sec:flop}
+\begin{table}[H]
+\centering
+\caption{Débit et énergie par flop des noyaux bruts (flops : $2n^3$, $\tfrac23n^3$, $\tfrac13n^3$).}\label{tab:flop}
+\begin{tabular}{l c c c c}
+\toprule
+ & $n=64$ & $n=128$ & $n=256$ & $n=512$ \\
+\midrule
+Produit : GFLOP/s / nJ par flop & 1,67 / 2,9 & 2,07 / 3,2 & 0,76 / 7,5 & \textbf{0,26 / 20,3} \\
+Gauss : GFLOP/s / nJ par flop & 1,76 / 4,3 & 2,59 / 2,5 & 1,34 / 2,5 & 2,15 / 2,6 \\
+Cholesky : GFLOP/s / nJ par flop & 1,39 / 4,9 & 2,02 / 3,1 & 1,57 / 3,0 & 1,69 / 3,7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Le sujet demande une consommation normalisée par opération (tableau~\ref{tab:flop}). Gauss et Cholesky restent autour de 2,5 à 4~nJ par flop pour toutes les tailles. Le produit matriciel naïf passe de 3 à 20~nJ par flop entre $n=128$ et $n=512$ : son débit chute d'un facteur 8 parce que la boucle interne parcourt $A$ par colonnes, avec un pas de $n$ doubles, et que la matrice ne tient plus en cache. Une version par blocs ou avec l'ordre de boucles $i,k,j$ consommerait plusieurs fois moins ; c'est le premier gisement d'économie, bien avant le choix du compresseur.
+
+\subsection{Conditionnement et propagation de l'erreur de compression}\label{sec:cond}
+La compression remplace $A$ par $\tilde A=A+\delta A$ avec $|\delta a_{ij}|\le\varepsilon_{\text{abs}}$. Si $\tilde A\tilde x=b$ et $Ax^\star=b$, la théorie classique de la perturbation donne, tant que $\kappa(A)\norm{\delta A}/\norm A<1$ :
+\begin{equation}\label{eq:perturb}
+  \frac{\norm{\tilde x-x^\star}}{\norm{x^\star}}\;\le\;
+  \frac{\kappa(A)\,\dfrac{\norm{\delta A}}{\norm{A}}}{1-\kappa(A)\,\dfrac{\norm{\delta A}}{\norm{A}}},
+  \qquad \kappa(A)=\norm{A}\,\norm{A^{-1}}.
+\end{equation}
+Avec $e=10^{-4}$, la perturbation relative $\norm{\delta A}/\norm A$ est de l'ordre de $10^{-5}$ à $10^{-4}$ (moins pour zfp, qui n'utilise pas toute la borne).
+
+\paragraph{Gauss sur le bloc brut.} Le conditionnement du bloc CLDHGH va de $\kappa\approx3\cdot10^{6}$ ($n=64$) à $\kappa\approx2\cdot10^{9}$ ($n=512$). Le produit $\kappa\,\norm{\delta A}/\norm A$ vaut donc de plusieurs dizaines à plus de $10^{5}$ : il dépasse 1 dès la plus petite taille, et la borne~\eqref{eq:perturb} ne garantit plus aucun chiffre. C'est exactement ce que montre le tableau~\ref{tab:erreur}. Un champ géophysique est lisse : ses lignes voisines sont presque colinéaires, la matrice est de rang numérique faible et donc mal conditionnée. Le solveur n'est pas en cause : le résidu $\approx10^{-16}$ montre qu'il résout parfaitement le système perturbé. La compression a changé le problème, pas l'algorithme. La même analyse explique pourquoi l'erreur brute croît avec $n$ ($5\cdot10^{-11}\to5\cdot10^{-7}$, soit environ $\kappa\cdot u$ avec $u\approx10^{-16}$).
+
+\paragraph{Cholesky sur $B^TB+nI$.} Le terme $nI$ borne le conditionnement par $1+\sigma_{\max}(B)^2/n$, de l'ordre de quelques centaines au plus pour un bloc normalisé. L'amplification de l'erreur de compression est donc modérée : on retrouve une erreur de l'ordre de $\kappa\cdot10^{-5}$, soit $10^{-4}$ à $10^{-2}$, et zfp, plus précis, garde 6 à 18 fois moins d'erreur que SZ3.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm]
+  \node[boiteo=2.6cm] (dA) {Erreur de compression\\ $\|\delta A\|/\|A\|\approx10^{-5}$ à $10^{-4}$};
+  \node[circle,draw=upvddark,thick,fill=white,right=0.8cm of dA,font=\large] (x) {$\times$};
+  \node[boite=2.8cm,above right=0.25cm and 0.8cm of x,fill=red!8,draw=red!60!black] (kg) {Gauss, bloc brut\\ $\kappa\approx3\cdot10^{6}$ à $2\cdot10^{9}$};
+  \node[boite=2.8cm,below right=0.25cm and 0.8cm of x,fill=green!8,draw=greenok] (kc) {Cholesky, $B^TB+nI$\\ $\kappa\lesssim1+\sigma_{\max}^2/n$};
+  \node[boite=3.0cm,right=0.9cm of kg,fill=red!8,draw=red!60!black] (rg) {$\|x-\mathbf 1\|_\infty = 1$ à $150$\\ \textbf{aucun chiffre exact}};
+  \node[boite=3.0cm,right=0.9cm of kc,fill=green!8,draw=greenok] (rc) {$\|x-\mathbf 1\|_\infty = 10^{-4}$ à $10^{-2}$\\ \textbf{exploitable}};
+  \draw[fleche] (dA) -- (x);
+  \draw[fleche] (x) |- (kg); \draw[fleche] (x) |- (kc);
+  \draw[fleche] (kg) -- (rg); \draw[fleche] (kc) -- (rc);
+\end{tikzpicture}
+\caption{L'erreur de compression est amplifiée par le conditionnement $\kappa(A)$ : c'est lui, plus que le compresseur, qui décide de la précision.}\label{fig:cond}
+\end{figure}
+
+\subsection{SZ3 et zfp à borne égale}
+Les deux compresseurs respectent la même borne $\varepsilon_{\text{abs}}$, mais l'un l'utilise et l'autre non. SZ3 quantifie l'erreur de prédiction dans des intervalles de largeur $2\varepsilon_{\text{abs}}$ : l'erreur est presque uniforme sur $[-\varepsilon_{\text{abs}},\varepsilon_{\text{abs}}]$ et le PSNR se fixe autour de 85~dB quelle que soit la matrice. zfp, en mode précision fixe, tronque des plans de bits entiers jusqu'à garantir la borne : il s'arrête en général bien en dessous, d'où un PSNR de 102 à 109~dB. On ne compare donc pas deux compresseurs à qualité égale mais à \emph{garantie} égale. Pour comparer à qualité égale, il faudrait relâcher la borne de zfp jusqu'à obtenir le même PSNR que SZ3 ; on peut s'attendre à ce que l'écart de taux se réduise alors nettement.
+
+Sur la matrice SPD $B^TB+nI$, très lisse et dominée par sa diagonale, la prédiction de SZ3 est excellente : jusqu'à $\times24$ à $n=256$, contre $\times6{,}3$ pour zfp.
+
+% ======================================================================
+\section{Limites de la mesure}\label{sec:limites}
+% ======================================================================
+Une mesure d'énergie logicielle n'est utile que si l'on connaît ses défauts. Ceux de cette campagne sont listés ici sans les minimiser.
+
+\begin{attention}[1. La mesure de base vaut 0 J : le coût fixe n'est pas soustrait]
+Les 360 runs de base (\cmd{-r 0}) durent moins d'une milliseconde ; PowerJoular, qui échantillonne une fois par seconde, n'enregistre rien et renvoie 0~J dans 359 runs sur 360. La seule exception (Cholesky brut, $n=256$) a capté un échantillon de 0,041~J, d'où une base moyenne de 0,0041~J, négligeable (0,02~\% d'un run de $\approx24$~J). Conséquence : le coût fixe du processus (démarrage, lecture du fichier, échantillons hors boucle) n'est \emph{pas} retiré de $E_{\text{rep}}$. La capture de la campagne de test (figure~\ref{fig:terminal_test}) montre déjà \cmd{baseline\_j = 0.0} partout.
+\end{attention}
+
+\begin{attention}[2. Échantillonnage à 1 s : énergie absolue probablement surestimée]
+Chaque run compte 6 ou 7 échantillons alors que la boucle dure 5,0 à 5,3~s (les 2~s de délai avant la boucle et la seconde après sont en partie captées). Si ces échantillons supplémentaires ne valent pas 0, l'énergie absolue par répétition est surestimée d'environ 40~\%, à peu près de la même façon pour toutes les configurations. Les \textbf{rapports} compressé/brut (figure~\ref{fig:surcout}) sont donc peu affectés ; les \textbf{joules absolus} doivent être lus comme une borne haute. Correction proposée : mesurer chaque configuration avec deux durées de boucle (5~s et 10~s) et prendre la différence, ce qui annule le coût fixe.
+\end{attention}
+
+\begin{attention}[3. Erreur du produit matriciel non mesurée (\texttt{prod\_rel\_err} = NaN)]
+La comparaison avec le produit brut n'est faite qu'avec l'option \cmd{--check}, qui n'était pas passée pendant la campagne. L'erreur sur $C=\tilde A\tilde A$ manque donc ; le PSNR de $\tilde A$ la remplace dans la figure~\ref{fig:erreur}. Une campagne courte avec \cmd{--check} suffirait à la combler.
+\end{attention}
+
+\begin{attention}[4. Creux de puissance à $n=256$]
+Les trois algorithmes montrent une puissance plus faible à $n=256$ (Gauss brut $3{,}6\pm0{,}9$~W contre $\approx6$~W ailleurs), avec un temps brut Gauss très dispersé ($8{,}4\pm2{,}7$~ms). Le surcoût énergétique de Gauss zfp à $n=256$ ($\times1{,}99$) est ainsi plus grand que son surcoût en temps ($\times1{,}30$). Cause probable : un changement de fréquence ou d'état thermique pendant cette partie de la campagne (les configurations sont parcourues dans l'ordre, sans entrelacement). Ce point est moins fiable que les autres.
+\end{attention}
+
+\paragraph{Autres limites.}
+\begin{itemize}
+  \item \textbf{Barres d'erreur larges à $n=64$} : une répétition dure de 60~µs à 1~ms, le bruit domine (écart-type de 30 à 40~\% sur le surcoût).
+  \item \textbf{Attribution au processus} : PowerJoular répartit la puissance CPU selon la charge ; ce n'est pas une mesure physique, et RAPL ne couvre pas la DRAM sur ce processeur, alors que le produit matriciel à $n=512$ est limité par la mémoire.
+  \item \textbf{Un seul bloc, un seul champ} : les blocs emboîtés partagent leur contenu ; le pic de taux à $n=256$ et les valeurs de $\kappa$ sont propres à cette zone de CLDHGH.
+  \item \textbf{Une seule borne} ($e=10^{-4}$) et une seule stratégie (\emph{full}) ont été mesurées.
+\end{itemize}
+
+% ======================================================================
+\section{Comparaison zfp / SZ3}\label{sec:comparaison}
+% ======================================================================
+\begin{table}[H]
+\centering
+\caption{Synthèse de la comparaison à borne égale $e=10^{-4}$ (\textcolor{greenok}{$\blacktriangle$} : meilleur des deux).}\label{tab:compar}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+\toprule
+Critère & \zfp & \szt \\
+\midrule
+Taux, bloc brut & $\times2{,}6$ à $\times3{,}1$ & \textcolor{greenok}{$\blacktriangle$} $\times3{,}9$ à $\times6{,}0$ \\
+Taux, matrice SPD & $\times3{,}7$ à $\times6{,}3$ & \textcolor{greenok}{$\blacktriangle$} $\times7$ à $\times24$ \\
+PSNR de $\tilde A$ & \textcolor{greenok}{$\blacktriangle$} 102 à 109 dB (borne sous-utilisée) & $\approx85$ dB (borne pleinement utilisée) \\
+Précision Cholesky & \textcolor{greenok}{$\blacktriangle$} $2\cdot10^{-4}$ à $9\cdot10^{-4}$ & $2\cdot10^{-3}$ à $1{,}6\cdot10^{-2}$ \\
+Précision Gauss (bloc brut) & 1 à 37 (inutilisable) & 18 à 150 (inutilisable) \\
+Surcoût énergie, $n=512$, solveurs & $\times1{,}48$ (Gauss), $\times1{,}60$ (Cholesky) & \textcolor{greenok}{$\blacktriangle$} $\times1{,}28$, $\times1{,}48$ \\
+Surcoût énergie, $n=512$, produit & $\times1{,}00\pm0{,}14$ & $\times1{,}05\pm0{,}16$ (égalité dans le bruit) \\
+Vitesse & compression rapide aux petites tailles & \textcolor{greenok}{$\blacktriangle$} décompression plus rapide \\
+Opérations sur compressé & blocs $4\times4$ indépendants, accès aléatoire possible & flux séquentiel (prédiction), pas d'accès aléatoire \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs, zfp gagne en précision. Le choix dépend de ce qui compte pour l'application.
+
+% ======================================================================
+\section{Recommandations}\label{sec:reco}
+% ======================================================================
+\begin{enumerate}[label=\textbf{R\arabic*.},leftmargin=*]
+  \item \textbf{Ne pas compresser pour économiser de l'énergie de calcul.} Quand les données sont déjà en mémoire, la compression n'apporte aucun gain : au mieux elle est gratuite (produit matriciel, $n\ge256$), sinon elle coûte 28 à 60~\% de plus à $n=512$ pour les solveurs. Son intérêt est ailleurs : stockage, transferts et entrées-sorties, où Wilkins \emph{et al.}~\cite{wilkins2025compress} montrent un gain énergétique net.
+  \item \textbf{Réserver la compression aux noyaux qui dominent par leur calcul.} Le surcoût décroît en $1/n$ et d'autant plus vite que le noyau fait de flops par donnée (équation~\eqref{eq:surcout}) : produit matriciel dès $n\ge256$, solveurs seulement pour de grandes tailles ($n>512$).
+  \item \textbf{Adapter la borne au conditionnement.} Pour un solveur linéaire, il faut $\kappa(A)\,\norm{\delta A}/\norm A\ll1$, donc une borne relative $e\ll1/\kappa(A)$. Pour le bloc brut CLDHGH ($\kappa\sim10^{9}$), aucune compression avec perte utile n'est compatible avec une solution précise : il faut ne pas compresser, régulariser (\cmd{--shift}), ou ne compresser que des matrices bien conditionnées.
+  \item \textbf{zfp si la précision prime, SZ3 si le volume prime.} zfp donne 6 à 18 fois moins d'erreur sur Cholesky ; SZ3 compresse 1,5 à 3,8 fois mieux et coûte un peu moins à $n=512$.
+  \item \textbf{Optimiser le noyau avant de choisir le compresseur.} Le produit matriciel naïf passe de 3 à 20~nJ par flop quand il sort du cache ; un ordre de boucles $i,k,j$ ou un découpage par blocs ferait gagner bien plus que n'importe quel réglage de compression.
+  \item \textbf{Améliorer la mesure.} Différence de deux durées de boucle, entrelacement aléatoire des configurations, \cmd{--check} pour le produit, et vérification d'un fichier \fichier{pj.csv-<PID>.csv} brut.
+\end{enumerate}
+
+% ======================================================================
+\section{Reproduire et retrouver chaque résultat}\label{sec:repro}
+% ======================================================================
+Cette section permet à un lecteur de refaire toute la chaîne, de la compilation aux figures, et de savoir où se trouve chaque chiffre du rapport.
+
+\subsection{Arborescence du projet}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\footnotesize]
+green-computing-c/
+|-- Makefile               compilation (détection zfp / SZ3)
+|-- README.md              documentation complète
+|-- src/
+|   |-- matrix.[ch]        matrices, lecture SDRBench, SPD, normes
+|   |-- algos.[ch]         matmul naïf, Gauss pivot partiel, Cholesky
+|   |-- compress.[ch]      couche none / zfp / SZ3 (bloc entier ou tuiles)
+|   `-- bench.c            programme de mesure gc_bench
+|-- tests/test_correctness.c   tests de justesse n = 64..512
+|-- scripts/
+|   |-- smoke_test.sh      vérifie chaque algo x compresseur
+|   |-- measure.sh         un run sous PowerJoular
+|   |-- campaign.sh        campagne complète (runs + runs de base)
+|   `-- summarize.py       agrégation -> runs.csv, summary.csv
+|-- data/CLDHGH_1_1800_3600.f32     champ CESM-ATM (SDRBench)
+`-- results/
+    |-- cesm_test/         campagne courte (2 runs, n = 64 et 512)
+    `-- cesm/              campagne complète
+        |-- config.txt     paramètres de la campagne
+        |-- cpuinfo.txt    processeur de la machine
+        |-- run_00001/     un dossier par run :
+        |   |-- bench.csv        ligne de résultat gc_bench
+        |   |-- pj.csv           trace PowerJoular (machine)
+        |   |-- pj.csv-<PID>.csv trace PowerJoular (processus)
+        |   `-- meta.txt         commande, date, gouverneur, PID
+        |-- ...            (720 dossiers)
+        |-- runs.csv       un run par ligne
+        `-- summary.csv    moyenne / écart-type par configuration
+figures/
+|-- plot_figures.py        génère fig1..fig7 et chiffres_cles.csv
+|-- donnees/{runs,summary}.csv
+|-- fig1..fig7 (.pdf et .png), chiffres_cles.csv, interpretation.md
+rapport/                   ce rapport (rapport.tex, figures/, images/)
+\end{lstlisting}
+
+\subsection{Étape par étape}
+\paragraph{1. Préparer la machine.}
+\begin{lstlisting}
+sudo apt install libzfp-dev cmake build-essential python3-venv
+# SZ3 3.4 depuis les sources (installe sz3c.h et libSZ3c dans /usr/local)
+git clone https://github.com/szcompressor/SZ3 && cd SZ3 && mkdir build && cd build
+cmake .. && make -j && sudo make install && sudo ldconfig
+sudo cpupower frequency-set -g performance   # fréquence stable
+ls /sys/class/powercap/                       # RAPL doit être visible
+\end{lstlisting}
+
+\paragraph{2. Récupérer les données SDRBench.}
+\begin{lstlisting}
+python3 -m venv .venv && . .venv/bin/activate && pip install sdrbench
+# copier le champ CESM-ATM CLDHGH (raw) dans green-computing-c/data/
+ls -l data/CLDHGH_1_1800_3600.f32    # 1800 x 3600 x 4 octets = 25 920 000 octets
+\end{lstlisting}
+
+\paragraph{3. Compiler et tester.}
+\begin{lstlisting}
+cd green-computing-c
+make            # la dernière ligne doit afficher : zfp=1 sz3=1
+make test       # tests de justesse + smoke test
+\end{lstlisting}
+
+\paragraph{4. Un run isolé (pour vérifier).}
+\begin{lstlisting}
+./bin/gc_bench -a gauss -n 512 -c zfp -e 1e-4 -T 5 \
+    -i data/CLDHGH_1_1800_3600.f32 --dims 3600,1800 --offset 1000,500
+sudo ./scripts/measure.sh results/essai -a cholesky -n 512 -c sz3 -T 5 \
+    -i data/CLDHGH_1_1800_3600.f32 --dims 3600,1800 --offset 1000,500
+ls results/essai     # bench.csv  pj.csv  pj.csv-<PID>.csv  meta.txt
+\end{lstlisting}
+
+\paragraph{5. La campagne complète (2 à 3 h).}
+\begin{lstlisting}
+sudo INPUT=data/CLDHGH_1_1800_3600.f32 DIMS=3600,1800 OFFSET=1000,500 \
+     ./scripts/campaign.sh results/cesm
+# variables : RUNS (10), MIN_TIME (5 s), SIZES ("64 128 256 512"),
+#             ALGOS, COMPS ("none zfp sz3"), EB (1e-4)
+# essai rapide : RUNS=2 SIZES="64 512" ... ./scripts/campaign.sh results/cesm_test
+\end{lstlisting}
+
+\paragraph{6. Agréger, puis tracer les figures.}
+\begin{lstlisting}
+python3 scripts/summarize.py results/cesm      # -> runs.csv, summary.csv
+column -s, -t results/cesm/summary.csv | less -S   # vue de la capture du terminal
+cp results/cesm/{runs,summary}.csv ../figures/donnees/
+cd ../figures && python3 plot_figures.py donnees/summary.csv donnees/runs.csv .
+\end{lstlisting}
+
+\paragraph{7. Recompiler ce rapport.}
+\begin{lstlisting}
+cd rapport && latexmk -pdf rapport.tex      # ou : pdflatex rapport.tex (deux fois)
+\end{lstlisting}
+
+\subsection{Où trouver chaque résultat}
+\begin{table}[H]
+\centering
+\caption{Correspondance entre les résultats du rapport, les fichiers et les commandes.}\label{tab:ou}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.3cm}}
+\toprule
+\textbf{Résultat} & \textbf{Fichier} & \textbf{Produit par} \\
+\midrule
+Trace brute d'un run & \fichier{results/cesm/run\_NNNNN/pj.csv-<PID>.csv}, \fichier{bench.csv}, \fichier{meta.txt} & \cmd{measure.sh} (via \cmd{campaign.sh}) \\
+Paramètres, machine & \fichier{results/cesm/config.txt}, \fichier{cpuinfo.txt} & \cmd{campaign.sh} \\
+Tableau des runs & \fichier{results/cesm/runs.csv} & \cmd{summarize.py} \\
+Fig.~\ref{fig:terminal}, moyennes et écarts-types & \fichier{results/cesm/summary.csv} & \cmd{summarize.py} \\
+Fig.~\ref{fig:energie} (énergie) & \fichier{figures/fig1\_energie\_vs\_n.pdf} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:temps} (temps) & \fichier{figures/fig2\_temps\_vs\_n.pdf} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:erreur}, tab.~\ref{tab:erreur} (précision) & \fichier{figures/fig3\_erreur\_vs\_n.pdf}, colonne \cmd{err\_x\_inf} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:surcout}, tab.~\ref{tab:surcout} (surcoût) & \fichier{figures/fig4\_surcout\_vs\_n.pdf}, colonnes \cmd{surcout\_*} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:ratio}, tab.~\ref{tab:taux} (taux, PSNR) & \fichier{figures/fig5\_ratio\_vs\_psnr.pdf} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:repartition} (répartition) & \fichier{figures/fig6\_repartition\_temps.pdf} (temps de \fichier{runs.csv}) & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:puissance} (puissance) & \fichier{figures/fig7\_puissance\_moyenne.pdf} & \cmd{plot\_figures.py} \\
+Tableaux~\ref{tab:n512}, \ref{tab:flop}, annexe~\ref{ann:chiffres} & \fichier{figures/chiffres\_cles.csv} & \cmd{plot\_figures.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Trace de la campagne de test}
+Avant la campagne complète, une campagne courte (\cmd{RUNS=2}, $n=64$ et $512$, 72 runs) a validé la chaîne. La figure~\ref{fig:terminal_test} montre son \fichier{summary.csv} dans le terminal. Les tendances visibles avec seulement 2 runs (taux SZ3 $\times14$ contre zfp $\times4{,}5$ sur Cholesky, erreurs Gauss de 37 et 150 à $n=512$) ont toutes été confirmées par la campagne complète. On y voit aussi la correction du motif de nom de fichier PowerJoular (\fichier{pj.csv-<PID>.csv}) et le lancement de la campagne complète.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/terminal_summary_cesm_test.png}
+\caption{Capture du terminal : agrégation de la campagne de test \fichier{results/cesm\_test} (2 runs par configuration), puis lancement de la campagne complète.}\label{fig:terminal_test}
+\end{figure}
+
+% ======================================================================
+\section{Conclusion et perspectives}
+% ======================================================================
+Ce projet a mesuré avec PowerJoular l'énergie, le temps et la précision de trois noyaux d'algèbre linéaire sur des blocs réels CESM-ATM, bruts ou compressés par zfp et SZ3 à la même borne d'erreur. Trois enseignements dominent. D'abord, l'énergie suit le temps : la puissance du processus varie peu, et le surcoût énergétique de la compression est un surcoût de temps, qui décroît en $1/n$ parce que la compression coûte $O(n^2)$ et le calcul $O(n^3)$. Ensuite, la précision est gouvernée par le conditionnement : la même compression laisse Cholesky exploitable et rend Gauss sur le bloc brut inutilisable, conformément à la borne $\kappa(A)\,\norm{\delta A}/\norm A$. Enfin, zfp et SZ3 font des choix opposés à garantie égale : SZ3 maximise le taux, zfp la fidélité.
+
+\paragraph{Perspectives.}
+\begin{itemize}
+  \item Corriger la mesure (deux durées de boucle, entrelacement des configurations, mesure de la DRAM si disponible) et refaire la campagne.
+  \item Balayer la borne $e$ (de $10^{-2}$ à $10^{-6}$) pour tracer le front énergie / précision, et comparer zfp et SZ3 à PSNR égal.
+  \item Mesurer la stratégie \emph{tiles} et une version par blocs du produit matriciel.
+  \item Étudier d'autres champs SDRBench (Hurricane, Nyx) et la variante \cmd{--shift} de Gauss.
+  \item Ajouter le coût d'écriture et de lecture disque pour évaluer le scénario où la compression devient rentable~\cite{wilkins2025compress}.
+\end{itemize}
+
+% ======================================================================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{Références}
+\bibitem{sujet} M.~Martel, \emph{Projet de Green Computing : mesure de la consommation d'énergie à l'aide de PowerJoular de bibliothèques de compression (zfp et SZ)}, sujet de projet, Master 2 CHPS, Université de Perpignan Via Domitia, 2026.
+\bibitem{zhao2020sdrbench} K.~Zhao, S.~Di, X.~Lian, S.~Li, D.~Tao, J.~Bessac, Z.~Chen, F.~Cappello, \og SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors \fg, \emph{2020 IEEE International Conference on Big Data, International Workshop on Big Data Reduction (IWBDR)}, 2020, p.~2716-2724. \url{https://sdrbench.github.io}
+\bibitem{wilkins2025compress} G.~Wilkins, S.~Di, J.~C.~Calhoun, R.~Underwood, F.~Cappello, \og To Compress or Not To Compress: Energy Trade-Offs and Benefits of Lossy Compressed I/O \fg, \emph{IEEE International Parallel and Distributed Processing Symposium (IPDPS)}, 2025. arXiv:2410.23497.
+\bibitem{lindstrom2014zfp} P.~Lindstrom, \og Fixed-Rate Compressed Floating-Point Arrays \fg, \emph{IEEE Transactions on Visualization and Computer Graphics}, 20(12), 2014, p.~2674-2683.
+\bibitem{di2016sz} S.~Di, F.~Cappello, \og Fast Error-Bounded Lossy HPC Data Compression with SZ \fg, \emph{IEEE IPDPS}, 2016, p.~730-739.
+\bibitem{liang2022sz3} X.~Liang, K.~Zhao, S.~Di, S.~Li, R.~Underwood, A.~M.~Gok, J.~Tian, J.~Deng, J.~C.~Calhoun, D.~Tao, Z.~Chen, F.~Cappello, \og SZ3: A Modular Framework for Composing Prediction-Based Error-Bounded Lossy Compressors \fg, \emph{IEEE Transactions on Big Data}, 9(2), 2023, p.~485-498.
+\bibitem{noureddine2022powerjoular} A.~Noureddine, \og PowerJoular and JoularJX: Multi-Platform Software Power Monitoring Tools \fg, \emph{18th International Conference on Intelligent Environments (IE)}, 2022.
+\bibitem{higham2002} N.~J.~Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2\textsuperscript{e} éd., SIAM, 2002.
+\end{thebibliography}
+
+% ======================================================================
+\appendix
+\section{Annexes}
+\subsection{Tableau complet des chiffres clés}\label{ann:chiffres}
+{\footnotesize
+\begin{longtable}{l l r c c c c c c}
+\caption{Contenu de \fichier{chiffres\_cles.csv} (10 runs par ligne).}\\
+\toprule
+\textbf{Algo} & \textbf{Méth.} & $n$ & $E_{\text{rep}}$ (J) & $t_{\text{rep}}$ (s) & Taux & PSNR & $\ninf{x-\mathbf 1}$ & $\bar P$ (W)\\
+\midrule\endfirsthead
+\toprule
+\textbf{Algo} & \textbf{Méth.} & $n$ & $E_{\text{rep}}$ (J) & $t_{\text{rep}}$ (s) & Taux & PSNR & $\ninf{x-\mathbf 1}$ & $\bar P$ (W)\\
+\midrule\endhead
+Produit & brut & 64 & \num{0.00153} & \num{0.000313} & 1{,}00 & $\infty$ & s.o. & 5{,}03 \\
+Produit & brut & 128 & \num{0.0134} & \num{0.00203} & 1{,}00 & $\infty$ & s.o. & 6{,}61 \\
+Produit & brut & 256 & \num{0.251} & \num{0.0442} & 1{,}00 & $\infty$ & s.o. & 5{,}71 \\
+Produit & brut & 512 & \num{5.44} & \num{1.05} & 1{,}00 & $\infty$ & s.o. & 5{,}20 \\
+Produit & zfp & 64 & \num{0.0044} & \num{0.000704} & 2{,}60 & 102{,}16 & s.o. & 6{,}20 \\
+Produit & zfp & 128 & \num{0.0211} & \num{0.00334} & 2{,}63 & 102{,}94 & s.o. & 6{,}34 \\
+Produit & zfp & 256 & \num{0.271} & \num{0.0487} & 3{,}05 & 105{,}47 & s.o. & 5{,}58 \\
+Produit & zfp & 512 & \num{5.44} & \num{1.07} & 2{,}75 & 105{,}45 & s.o. & 5{,}12 \\
+Produit & SZ3 & 64 & \num{0.00591} & \num{0.000941} & 3{,}93 & 84{,}90 & s.o. & 6{,}34 \\
+Produit & SZ3 & 128 & \num{0.0205} & \num{0.00315} & 4{,}32 & 84{,}87 & s.o. & 6{,}50 \\
+Produit & SZ3 & 256 & \num{0.226} & \num{0.0529} & 6{,}02 & 84{,}85 & s.o. & 4{,}36 \\
+Produit & SZ3 & 512 & \num{5.71} & \num{1.04} & 4{,}98 & 84{,}87 & s.o. & 5{,}50 \\
+\midrule
+Gauss & brut & 64 & \num{0.000758} & \num{9.95e-05} & 1{,}00 & $\infty$ & \num{5e-11} & 7{,}61 \\
+Gauss & brut & 128 & \num{0.00351} & \num{0.00054} & 1{,}00 & $\infty$ & \num{9.73e-10} & 6{,}52 \\
+Gauss & brut & 256 & \num{0.0276} & \num{0.00835} & 1{,}00 & $\infty$ & \num{7.44e-09} & 3{,}56 \\
+Gauss & brut & 512 & \num{0.233} & \num{0.0416} & 1{,}00 & $\infty$ & \num{4.87e-07} & 5{,}75 \\
+Gauss & zfp & 64 & \num{0.00301} & \num{0.000525} & 2{,}60 & 102{,}16 & \num{1.06} & 5{,}76 \\
+Gauss & zfp & 128 & \num{0.0117} & \num{0.0018} & 2{,}63 & 102{,}94 & \num{11.6} & 6{,}53 \\
+Gauss & zfp & 256 & \num{0.0548} & \num{0.0108} & 3{,}05 & 105{,}47 & \num{30.9} & 5{,}16 \\
+Gauss & zfp & 512 & \num{0.345} & \num{0.0561} & 2{,}75 & 105{,}45 & \num{36.6} & 6{,}17 \\
+Gauss & SZ3 & 64 & \num{0.00444} & \num{0.000718} & 3{,}93 & 84{,}90 & \num{18.2} & 6{,}26 \\
+Gauss & SZ3 & 128 & \num{0.0107} & \num{0.00162} & 4{,}32 & 84{,}87 & \num{32.2} & 6{,}61 \\
+Gauss & SZ3 & 256 & \num{0.0454} & \num{0.0103} & 6{,}02 & 84{,}85 & \num{24.4} & 4{,}50 \\
+Gauss & SZ3 & 512 & \num{0.299} & \num{0.0486} & 4{,}98 & 84{,}87 & \num{150} & 6{,}16 \\
+\midrule
+Cholesky & brut & 64 & \num{0.000429} & \num{6.29e-05} & 1{,}00 & $\infty$ & \num{4.89e-15} & 6{,}80 \\
+Cholesky & brut & 128 & \num{0.00219} & \num{0.000347} & 1{,}00 & $\infty$ & \num{1.02e-14} & 6{,}36 \\
+Cholesky & brut & 256 & \num{0.0166} & \num{0.00356} & 1{,}00 & $\infty$ & \num{3.59e-14} & 4{,}74 \\
+Cholesky & brut & 512 & \num{0.167} & \num{0.0264} & 1{,}00 & $\infty$ & \num{9.76e-14} & 6{,}36 \\
+Cholesky & zfp & 64 & \num{0.00305} & \num{0.000404} & 3{,}65 & 107{,}10 & \num{0.000174} & 7{,}56 \\
+Cholesky & zfp & 128 & \num{0.00831} & \num{0.00132} & 4{,}43 & 103{,}31 & \num{0.000526} & 6{,}35 \\
+Cholesky & zfp & 256 & \num{0.039} & \num{0.0076} & 6{,}29 & 104{,}38 & \num{0.00151} & 5{,}18 \\
+Cholesky & zfp & 512 & \num{0.268} & \num{0.0417} & 4{,}52 & 108{,}68 & \num{0.000916} & 6{,}43 \\
+Cholesky & SZ3 & 64 & \num{0.00281} & \num{0.000406} & 7{,}23 & 85{,}25 & \num{0.002} & 7{,}06 \\
+Cholesky & SZ3 & 128 & \num{0.00743} & \num{0.00115} & 9{,}70 & 85{,}11 & \num{0.00461} & 6{,}48 \\
+Cholesky & SZ3 & 256 & \num{0.0382} & \num{0.00689} & 24{,}09 & 85{,}76 & \num{0.00846} & 5{,}60 \\
+Cholesky & SZ3 & 512 & \num{0.247} & \num{0.0386} & 14{,}08 & 85{,}35 & \num{0.016} & 6{,}40 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Options de \texttt{gc\_bench}}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+\toprule
+\textrm{\textbf{Option}} & \textbf{Rôle} \\
+\midrule
+-a matmul|gauss|cholesky & algorithme \\
+-n N & taille du bloc \\
+-c none|zfp|sz3 & compresseur \\
+-e E & borne d'erreur relative à l'étendue des valeurs (défaut $10^{-4}$) \\
+--zfp-rate R & zfp en taux fixe (R bits par valeur) \\
+--strategy full|tiles, --tile T & compression du bloc entier, ou par tuiles (matmul) \\
+-i F --dims NX,NY --offset X,Y & bloc SDRBench (NX : dimension la plus rapide) ; sans \texttt{-i}, champ synthétique \\
+-r R / -T S & R répétitions / répéter au moins S secondes (\texttt{-r 0} : run de base) \\
+--delay S & attendre S s avant la boucle (PowerJoular s'attache) \\
+--shift S & Gauss : résoudre $(A+S\,I)x=b$ \\
+--check & matmul : comparer au produit brut (remplit \texttt{prod\_rel\_err}) \\
+--csv F --header & ajouter la ligne de résultat à F \\
+\bottomrule
+\end{tabularx}
+\caption{Options de la ligne de commande du banc de mesure.}
+\end{table}
+
+\end{document}

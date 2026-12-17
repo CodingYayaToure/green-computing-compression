@@ -1,0 +1,2 @@
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+cholesky,zfp,full,128,0.0001,0,sdrbench,3446,0.002372,5.001247,1.451319e-03,2.241229,1.496542,1.263060,4.4314,6.058e-03,103.31,4.554e-16,5.260e-04,nan,0.165699,ok
