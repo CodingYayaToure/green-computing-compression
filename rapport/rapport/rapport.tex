@@ -58,6 +58,7 @@
 \definecolor{greenok}{HTML}{2E8B57}
 \definecolor{codebg}{HTML}{F5F7F8}
 \definecolor{termbg}{HTML}{300A24}
+\definecolor{ghdark}{HTML}{24292F}
 
 \hypersetup{colorlinks=true,linkcolor=upvdteal,citecolor=upvdorange,urlcolor=upvdteal,
   pdftitle={Green Computing : énergie de l'algèbre linéaire sur matrices compressées},
@@ -132,6 +133,14 @@
 
 % ======================================================================
 % Couverture : moderne par défaut ; \couvertureclassiquetrue pour l'ancienne
+\newcommand{\depot}{https://github.com/CodingYayaToure/green-computing-compression}
+\newcommand{\depotcourt}{github.com/CodingYayaToure/green-computing-compression}
+\newcommand{\badgegithub}{%
+  \href{\depot}{\begin{tikzpicture}[baseline=(g.base)]
+    \node[fill=ghdark,rounded corners=4pt,inner xsep=8pt,inner ysep=6pt,text=white,font=\sffamily] (g)
+      {\raisebox{-0.32\height}{\includegraphics[height=0.62cm]{images/github_white.pdf}}\hspace{2.5mm}%
+       \begin{tabular}{@{}l@{}}{\large\bfseries GitHub}\\[-0.6mm]{\footnotesize\texttt{\depotcourt}}\end{tabular}};
+  \end{tikzpicture}}}
 \newif\ifcouvertureclassique
 \ifdefined\classique\couvertureclassiquetrue\else\couvertureclassiquefalse\fi
 \begin{document}
@@ -200,6 +209,9 @@
   \node[fill=upvddark,right=2mm of t3] (t4) {SDRBench CESM-ATM};
   \node[fill=upvdorange,right=2mm of t4] (t5) {C / double};
 \end{tikzpicture}
+
+\vspace{0.6cm}
+\hspace*{0.9cm}\badgegithub
 \end{titlepage}
 \else
 \begin{titlepage}
@@ -258,6 +270,7 @@
   % ---- mots-clés ----
   \node[anchor=west,font=\sffamily\footnotesize,text=upvdteal] at ([xshift=2.2cm,yshift=-25.4cm]NW)
     {PowerJoular \textbullet{} RAPL \textbullet{} zfp 1.0.1 \textbullet{} SZ3 3.4 \textbullet{} SDRBench CESM-ATM \textbullet{} C, double précision};
+  \node[anchor=west,inner sep=0] at ([xshift=2.2cm,yshift=-26.6cm]NW) {\badgegithub};
   % ---- pied ----
   \draw[upvdteal,line width=0.6pt] ([xshift=2.2cm,yshift=1.9cm]current page.south west) -- ([xshift=-1.8cm,yshift=1.9cm]current page.south east);
   \node[anchor=west,font=\sffamily\small\bfseries,text=upvddark] at ([xshift=2.2cm,yshift=1.35cm]current page.south west) {Université de Perpignan Via Domitia};
@@ -275,6 +288,9 @@
 Les compresseurs avec perte de champs scientifiques, comme zfp et SZ, réduisent l'empreinte mémoire et les entrées-sorties des codes de simulation. Ce projet mesure ce qu'ils coûtent en énergie, en temps et en précision quand on les place au milieu d'un calcul d'algèbre linéaire. Trois noyaux écrits en C (produit matriciel naïf en $O(n^3)$, élimination de Gauss avec pivot partiel, factorisation de Cholesky) sont exécutés sur des blocs $n\times n$ ($n=64$ à $512$) extraits du champ CLDHGH du jeu CESM-ATM de SDRBench, sans compression puis après compression et décompression par zfp~1.0.1 et SZ3~3.4 à la même borne d'erreur relative $10^{-4}$. L'énergie du processus est mesurée par PowerJoular (compteurs RAPL) sur un portable HP 15s sous Ubuntu, avec 10~runs par configuration, soit 720~runs.
 
 Trois résultats ressortent. (1)~Le surcoût énergétique de la compression décroît avec $n$, car elle coûte $O(n^2)$ quand le calcul coûte $O(n^3)$ : il passe de $\times3$ à $\times7$ à $n=64$ à $\times1{,}0$ (produit matriciel) et $\times1{,}3$ à $\times1{,}6$ (solveurs) à $n=512$. (2)~La puissance du processus reste entre 3,5 et 7,6~W quelle que soit la méthode : l'énergie suit le temps. (3)~La précision dépend du conditionnement bien plus que du compresseur : Cholesky, sur une matrice SPD bien conditionnée, garde une erreur $\ninf{x-\mathbf 1}$ de $2\cdot10^{-4}$ à $1{,}6\cdot10^{-2}$, alors que Gauss sur le bloc brut ($\kappa$ de $3\cdot10^{6}$ à $2\cdot10^{9}$) ne garde aucun chiffre exact. À borne égale, SZ3 compresse 1,5 à 3,8~fois mieux, et zfp est 6 à 18~fois plus précis. Le rapport discute honnêtement les limites de la mesure (base à 0~J, échantillonnage à 1~s) et donne toutes les commandes pour reproduire chaque figure.
+
+\medskip
+\noindent\textbf{Dépôt du projet :} le code source, les scripts de mesure, les données agrégées et les sources de ce rapport sont disponibles à l'adresse \href{\depot}{\texttt{\depotcourt}}.
 
 \medskip
 \noindent\textbf{Mots-clés :} Green Computing, efficacité énergétique, compression avec perte, zfp, SZ3, PowerJoular, RAPL, SDRBench, conditionnement, algèbre linéaire dense.
@@ -852,6 +868,14 @@ Aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs,
 \section{Reproduire et retrouver chaque résultat}\label{sec:repro}
 % ======================================================================
 Cette section permet à un lecteur de refaire toute la chaîne, de la compilation aux figures, et de savoir où se trouve chaque chiffre du rapport.
+
+\begin{resultat}[Dépôt GitHub du projet]
+Tout le travail est disponible publiquement :\\[1mm] \href{\depot}{\texttt{\depot}}
+\begin{lstlisting}
+git clone https://github.com/CodingYayaToure/green-computing-compression.git
+cd green-computing-compression
+\end{lstlisting}
+\end{resultat}
 
 \subsection{Arborescence du projet}
 \begin{lstlisting}[language={},basicstyle=\ttfamily\footnotesize]
