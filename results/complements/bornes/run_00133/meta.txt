@@ -1,0 +1,6 @@
+date=2026-12-18T01:58:58+01:00
+cmd=./bin/gc_bench -a matmul -n 128 -c sz3 -e 1e-3 -r 1 -T 5 -i data/CLDHGH_1_1800_3600.f32 --dims 3600,1800 --offset 1000,500
+governor=performance
+kernel=7.0.0-48-generic
+pid=83705
+exit=0

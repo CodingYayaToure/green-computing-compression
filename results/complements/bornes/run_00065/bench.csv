@@ -1,0 +1,2 @@
+algo,compressor,strategy,n,rel_eb,zfp_rate,input,reps,setup_s,loop_s,per_rep_s,comp_s,decomp_s,calc_s,ratio,max_abs_err,psnr_db,residual,err_x_inf,prod_rel_err,scale,status
+matmul,zfp,full,512,0.01,0,sdrbench,5,0.011855,5.002575,1.000515e+00,0.045768,0.031313,4.925491,6.7967,3.465e-03,63.84,nan,nan,nan,0.712509,ok
