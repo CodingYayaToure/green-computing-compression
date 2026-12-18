@@ -285,9 +285,9 @@
 \pagenumbering{roman}
 \section*{Résumé}
 \addcontentsline{toc}{section}{Résumé}
-Les compresseurs avec perte de champs scientifiques, comme zfp et SZ, réduisent l'empreinte mémoire et les entrées-sorties des codes de simulation. Ce projet mesure ce qu'ils coûtent en énergie, en temps et en précision quand on les place au milieu d'un calcul d'algèbre linéaire. Trois noyaux écrits en C (produit matriciel naïf en $O(n^3)$, élimination de Gauss avec pivot partiel, factorisation de Cholesky) sont exécutés sur des blocs $n\times n$ ($n=64$ à $512$) extraits du champ CLDHGH du jeu CESM-ATM de SDRBench, sans compression puis après compression et décompression par zfp~1.0.1 et SZ3~3.4 à la même borne d'erreur relative $10^{-4}$. L'énergie du processus est mesurée par PowerJoular (compteurs RAPL) sur un portable HP 15s sous Ubuntu, avec 10~runs par configuration, soit 720~runs.
+Les compresseurs avec perte de champs scientifiques, comme zfp et SZ, réduisent l'empreinte mémoire et les entrées-sorties des codes de simulation. Ce projet mesure ce qu'ils coûtent en énergie, en temps et en précision quand on les place au milieu d'un calcul d'algèbre linéaire. Trois noyaux écrits en C (produit matriciel naïf en $O(n^3)$, élimination de Gauss avec pivot partiel, factorisation de Cholesky) sont exécutés sur des blocs $n\times n$ ($n=64$ à $512$) extraits du champ CLDHGH du jeu CESM-ATM de SDRBench, sans compression puis après compression et décompression par zfp~1.0.1 et SZ3~3.4 à la même borne d'erreur relative $10^{-4}$. L'énergie du processus est mesurée par PowerJoular (compteurs RAPL) sur un portable HP 15s sous Ubuntu, avec 10~runs par configuration, soit 720~runs. Une campagne complémentaire de 480~runs balaie la borne de $10^{-6}$ à $10^{-2}$, mesure l'erreur du produit matriciel et résout Gauss sur la matrice régularisée $A+nI$.
 
-Trois résultats ressortent. (1)~Le surcoût énergétique de la compression décroît avec $n$, car elle coûte $O(n^2)$ quand le calcul coûte $O(n^3)$ : il passe de $\times3$ à $\times7$ à $n=64$ à $\times1{,}0$ (produit matriciel) et $\times1{,}3$ à $\times1{,}6$ (solveurs) à $n=512$. (2)~La puissance du processus reste entre 3,5 et 7,6~W quelle que soit la méthode : l'énergie suit le temps. (3)~La précision dépend du conditionnement bien plus que du compresseur : Cholesky, sur une matrice SPD bien conditionnée, garde une erreur $\ninf{x-\mathbf 1}$ de $2\cdot10^{-4}$ à $1{,}6\cdot10^{-2}$, alors que Gauss sur le bloc brut ($\kappa$ de $3\cdot10^{6}$ à $2\cdot10^{9}$) ne garde aucun chiffre exact. À borne égale, SZ3 compresse 1,5 à 3,8~fois mieux, et zfp est 6 à 18~fois plus précis. Le rapport discute honnêtement les limites de la mesure (base à 0~J, échantillonnage à 1~s) et donne toutes les commandes pour reproduire chaque figure.
+Trois résultats ressortent. (1)~Le surcoût énergétique de la compression décroît avec $n$, car elle coûte $O(n^2)$ quand le calcul coûte $O(n^3)$ : il passe de $\times3$ à $\times7$ à $n=64$ à $\times1{,}0$ (produit matriciel) et $\times1{,}3$ à $\times1{,}6$ (solveurs) à $n=512$. (2)~La puissance du processus reste entre 3,5 et 7,6~W quelle que soit la méthode : l'énergie suit le temps. (3)~La précision dépend du conditionnement bien plus que du compresseur : Cholesky, sur une matrice SPD bien conditionnée, garde une erreur $\ninf{x-\mathbf 1}$ de $2\cdot10^{-4}$ à $1{,}6\cdot10^{-2}$, alors que Gauss sur le bloc brut ($\kappa$ de $3\cdot10^{6}$ à $2\cdot10^{9}$) ne garde aucun chiffre exact. À borne égale, SZ3 compresse 1,5 à 3,8~fois mieux, et zfp est 6 à 18~fois plus précis ; mais à PSNR égal, l'erreur de Cholesky est la même pour les deux et SZ3 garde l'avantage du taux. Sur $A+nI$, Gauss redevient exploitable après compression (erreur de $10^{-4}$ à $10^{-2}$, surcoût $\times1{,}25$ à $\times1{,}29$ à $n=512$). Le rapport discute honnêtement les limites de la mesure (base à 0~J, échantillonnage à 1~s) et donne toutes les commandes pour reproduire chaque figure.
 
 \medskip
 \noindent\textbf{Dépôt du projet :} le code source, les scripts de mesure, les données agrégées et les sources de ce rapport sont disponibles à l'adresse \href{\depot}{\texttt{\depotcourt}}.
@@ -326,6 +326,7 @@ Le sujet~\cite{sujet} demande de :
 \begin{itemize}
   \item Un banc de mesure C complet (\fichier{gc\_bench}) avec une couche de compression commune à zfp et SZ3, des tests de justesse et des scripts de campagne (section~\ref{sec:methode}).
   \item Une campagne de 720 runs sur des données réelles CESM-ATM, analysée en énergie, temps, puissance, taux de compression et erreur (section~\ref{sec:resultats}).
+  \item Une campagne complémentaire de 480 runs : quatre bornes d'erreur, erreur du produit matriciel, Gauss régularisé (section~\ref{sec:complements}).
   \item Une explication quantitative des résultats : modèle de surcoût $O(n^2)/O(n^3)$ et borne de perturbation $\kappa(A)\,\norm{\delta A}/\norm{A}$ (section~\ref{sec:analyse}).
   \item Une discussion franche des limites de la mesure (section~\ref{sec:limites}), une comparaison zfp/SZ3 et des recommandations (sections~\ref{sec:comparaison} et~\ref{sec:reco}).
   \item Un guide de reproduction qui relie chaque figure et chaque chiffre à un fichier et à une commande (section~\ref{sec:repro}).
@@ -368,7 +369,7 @@ Analyse & Python 3, pandas, numpy, matplotlib \\
 \end{table}
 
 \subsection{Données : SDRBench, CESM-ATM, champ CLDHGH}
-Les données viennent de SDRBench~\cite{zhao2020sdrbench}, jeu \textbf{CESM-ATM} (modèle atmosphérique du \emph{Community Earth System Model}). Le champ choisi est \textbf{CLDHGH} (fraction de nuages hauts), un tableau 2D de $1800\times3600$ valeurs float32 little-endian, dans sa version brute (\emph{raw}). Le fichier \fichier{CLDHGH\_1\_1800\_3600.f32} a été téléchargé avec le paquet Python \cmd{sdrbench} dans un environnement virtuel, puis placé dans \fichier{data/}.
+Les données viennent de SDRBench~\cite{zhao2020sdrbench} (\url{https://sdrbench.github.io}), jeu \textbf{CESM-ATM} (modèle atmosphérique du \emph{Community Earth System Model}). Le champ choisi est \textbf{CLDHGH} (fraction de nuages hauts), un tableau 2D de $1800\times3600$ valeurs float32 little-endian, dans sa version brute (\emph{raw}). Le fichier \fichier{CLDHGH\_1\_1800\_3600.f32} a été téléchargé avec le paquet Python \cmd{sdrbench} dans un environnement virtuel, puis placé dans \fichier{data/} (téléchargement du 17 décembre 2026).
 
 Pour chaque taille $n\in\{64,128,256,512\}$, le bloc $n\times n$ est lu à partir de l'\emph{offset} $(x,y)=(1000,500)$, la dimension $x$ (3600) variant le plus vite (\cmd{--dims 3600,1800 --offset 1000,500}). Les blocs de tailles différentes sont donc emboîtés : ils partagent le même coin supérieur gauche. Le bloc est normalisé par $\max|a_{ij}|$ (valeur \cmd{scale} conservée dans le CSV). Ce choix d'un seul bloc rend les tailles comparables mais lie aussi les résultats au contenu de cette zone (section~\ref{sec:limites}).
 
@@ -424,7 +425,7 @@ Tous les calculs se font en double précision ; seule la matrice $A$ est stocké
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Élimination de Gauss} (algorithme~\ref{alg:gauss}) : environ $\tfrac23n^3$ flops. Comme le demande le sujet, elle est appliquée au bloc brut $A$ ; l'option \cmd{--shift S} du banc permet de résoudre $(A+S\,I)x=b$, une variante mieux conditionnée qui n'a pas été utilisée dans la campagne.
+\paragraph{Élimination de Gauss} (algorithme~\ref{alg:gauss}) : environ $\tfrac23n^3$ flops. Comme le demande le sujet, elle est appliquée au bloc brut $A$ ; l'option \cmd{--shift S} du banc permet de résoudre $(A+S\,I)x=b$, une variante mieux conditionnée, mesurée avec $S=n$ dans la campagne complémentaire (section~\ref{sec:gaussreg}).
 
 \begin{algorithm}[H]
 \caption{Cholesky-Banachiewicz et résolution (\fichier{src/algos.c}, \cmd{cholesky\_solve})}\label{alg:chol}
@@ -618,6 +619,17 @@ L'énergie suit le coût du calcul (figures~\ref{fig:energie} et~\ref{fig:temps}
 \end{tabular}
 \end{table}
 
+\subsection{Distribution des 10 runs}
+La moyenne et l'écart-type résument mal une distribution asymétrique. La figure~\ref{fig:distribution} montre donc chaque run : pour chaque configuration, l'énergie par répétition de chacun des 10 runs est rapportée à la médiane de la configuration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_distribution_runs.pdf}
+\caption{Distribution de l'énergie par répétition sur les 10 runs de chaque configuration : boîtes à moustaches (quartiles, moustaches à 1,5 fois l'écart interquartile) et points individuels, en écart relatif à la médiane de la configuration.}\label{fig:distribution}
+\end{figure}
+
+Deux régimes apparaissent. À partir de $n=128$, les runs sont groupés : l'écart interquartile médian vaut 2~\% à $n=128$, 7~\% à $n=256$ et 3~\% à $n=512$, avec quelques runs isolés à 15 ou 20~\%. À $n=64$, au contraire, l'écart interquartile médian atteint 53~\% et la distribution est \textbf{bimodale} : à durée de boucle et nombre d'échantillons égaux (7), un run consomme soit environ 17~J, soit environ 40~J. Cette alternance, présente pour les trois algorithmes et les trois méthodes, ne vient donc pas du calcul. L'explication la plus probable est un changement d'état de fréquence du processeur, ou l'attribution au processus par PowerJoular, qui devient fragile quand la charge est faite d'appels très courts. Conséquence pratique : à $n=64$, la moyenne $\pm$ écart-type de la figure~\ref{fig:energie} est peu représentative et la médiane serait plus robuste ; les surcoûts à cette taille sont à lire avec prudence (section~\ref{sec:limites}). La plus grande dispersion à $n=256$ correspond au creux de puissance déjà signalé.
+
 \subsection{Puissance moyenne du processus}
 \begin{figure}[H]
 \centering
@@ -793,9 +805,104 @@ Avec $e=10^{-4}$, la perturbation relative $\norm{\delta A}/\norm A$ est de l'or
 \end{figure}
 
 \subsection{SZ3 et zfp à borne égale}
-Les deux compresseurs respectent la même borne $\varepsilon_{\text{abs}}$, mais l'un l'utilise et l'autre non. SZ3 quantifie l'erreur de prédiction dans des intervalles de largeur $2\varepsilon_{\text{abs}}$ : l'erreur est presque uniforme sur $[-\varepsilon_{\text{abs}},\varepsilon_{\text{abs}}]$ et le PSNR se fixe autour de 85~dB quelle que soit la matrice. zfp, en mode précision fixe, tronque des plans de bits entiers jusqu'à garantir la borne : il s'arrête en général bien en dessous, d'où un PSNR de 102 à 109~dB. On ne compare donc pas deux compresseurs à qualité égale mais à \emph{garantie} égale. Pour comparer à qualité égale, il faudrait relâcher la borne de zfp jusqu'à obtenir le même PSNR que SZ3 ; on peut s'attendre à ce que l'écart de taux se réduise alors nettement.
+Les deux compresseurs respectent la même borne $\varepsilon_{\text{abs}}$, mais l'un l'utilise et l'autre non. SZ3 quantifie l'erreur de prédiction dans des intervalles de largeur $2\varepsilon_{\text{abs}}$ : l'erreur est presque uniforme sur $[-\varepsilon_{\text{abs}},\varepsilon_{\text{abs}}]$ et le PSNR se fixe autour de 85~dB quelle que soit la matrice. zfp, en mode précision fixe, tronque des plans de bits entiers jusqu'à garantir la borne : il s'arrête en général bien en dessous, d'où un PSNR de 102 à 109~dB. On ne compare donc pas deux compresseurs à qualité égale mais à \emph{garantie} égale. La comparaison à qualité égale, faite en section~\ref{sec:bornes}, confirme cette lecture : à PSNR égal, l'écart de taux se réduit sur le bloc brut et l'écart de précision disparaît.
 
 Sur la matrice SPD $B^TB+nI$, très lisse et dominée par sa diagonale, la prédiction de SZ3 est excellente : jusqu'à $\times24$ à $n=256$, contre $\times6{,}3$ pour zfp.
+
+% ======================================================================
+\section{Campagne complémentaire}\label{sec:complements}
+% ======================================================================
+La campagne principale laissait trois questions ouvertes : l'effet de la borne d'erreur (une seule valeur, $e=10^{-4}$), l'erreur du produit matriciel (non mesurée) et le comportement de Gauss sur une matrice bien conditionnée. Le script \fichier{scripts/complements.sh} y répond en trois parties, sur le même bloc CLDHGH et la même machine (480 runs mesurés, aucun échec).
+
+\begin{table}[H]
+\centering
+\caption{Plan de la campagne complémentaire.}\label{tab:complements}
+\small
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+\textbf{Partie} & \textbf{Configurations} & \textbf{Runs} \\
+\midrule
+Erreur du produit & matmul, zfp et SZ3, $e\in\{10^{-6},10^{-4},10^{-3},10^{-2}\}$, $n=64$ à $512$, option \cmd{--check}, sans PowerJoular & 32 (qualité seule) \\
+Bornes & 3 algorithmes, zfp et SZ3, $e\in\{10^{-6},10^{-3},10^{-2}\}$, $n\in\{128,512\}$ & 360 mesurés \\
+Gauss régularisé & Gauss sur $A+nI$, brut, zfp et SZ3, $e=10^{-4}$, $n=64$ à $512$ & 120 mesurés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'option \cmd{--check} n'est pas passée aux runs mesurés : le produit de référence qu'elle calcule ferait partie de l'énergie du processus. Les runs de base ont été omis, puisqu'ils valaient 0~J dans la campagne principale.
+
+\begin{attention}[Deux campagnes, deux niveaux de puissance]
+À temps de calcul égal (à $\pm5$~\% près), la puissance du processus vaut 7,0 à 7,3~W dans la campagne complémentaire, contre 5,1 à 6,4~W à $n=512$ dans la campagne principale. L'état de la machine a donc changé entre les deux sessions (alimentation, température ou gouvernance de fréquence). Les joules absolus ne se comparent pas d'une campagne à l'autre. On compare donc les bornes entre elles par le \textbf{temps} (référence brute de la campagne principale), et l'énergie seulement à l'intérieur d'une même campagne.
+\end{attention}
+
+\subsection{Effet de la borne d'erreur}\label{sec:bornes}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_bornes_qualite.pdf}
+\caption{Effet de la borne $e$ (la valeur $10^{-4}$ vient de la campagne principale). À gauche : taux de compression en fonction du PSNR à $n=512$, sur le bloc brut (produit, Gauss) et sur la matrice SPD (Cholesky). Au centre : erreur du produit, de Cholesky et de Gauss sur le bloc brut en fonction de $e$. À droite : erreur de Cholesky en fonction du PSNR.}\label{fig:bornes}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Taux de compression à $n=512$ selon la borne.}\label{tab:tauxbornes}
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Matrice} & \textbf{Compresseur} & $e=10^{-6}$ & $e=10^{-4}$ & $e=10^{-3}$ & $e=10^{-2}$ \\
+\midrule
+\multirow{2}{*}{Bloc brut} & zfp & 1,8 & 2,7 & 4,2 & 6,8 \\
+ & SZ3 & 2,4 & 5,0 & 9,8 & 42,5 \\
+\midrule
+\multirow{2}{*}{$B^TB+nI$} & zfp & 2,5 & 4,5 & 7,4 & 12,8 \\
+ & SZ3 & 3,4 & 14,1 & 58,4 & 373 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{L'erreur suit la borne.} Pour Cholesky comme pour le produit, l'erreur croît à peu près proportionnellement à $e$ (pente proche de 1 en log-log, figure~\ref{fig:bornes}). À $n=512$, l'erreur de Cholesky passe de $1{,}4\cdot10^{-5}$ ($e=10^{-6}$) à 0,20 ($e=10^{-2}$) avec zfp, et de $1{,}5\cdot10^{-4}$ à 3,8 avec SZ3. Gauss sur le bloc brut reste inutilisable à toutes les bornes : même à $e=10^{-6}$, l'erreur vaut 0,6 (zfp) et 22 (SZ3). Avec $\kappa\approx2\cdot10^{9}$, il faudrait $e\ll5\cdot10^{-10}$, soit moins que la précision du stockage float32 ($\approx6\cdot10^{-8}$) : aucune borne n'y suffit.
+
+\paragraph{À PSNR égal, la même erreur.} Le panneau de droite de la figure~\ref{fig:bornes} est la mesure la plus instructive : tracée en fonction du PSNR, l'erreur de Cholesky de zfp et celle de SZ3 tombent sur une même droite. Par exemple, à $n=512$, zfp à $e=10^{-2}$ (69,7~dB) donne une erreur de 0,20 et SZ3 à $e=10^{-3}$ (66,5~dB) une erreur de 0,21. L'avantage de précision de zfp à borne égale (section~\ref{sec:comparaison}) vient donc seulement de ce qu'il sous-utilise la borne. À ce même niveau d'erreur, SZ3 compresse la matrice SPD 4,6~fois mieux ($\times58$ contre $\times12{,}8$) pour une énergie voisine (0,251~J contre 0,244~J par répétition). Sur le bloc brut, à PSNR voisin, SZ3 garde un taux 1,2 à 1,4~fois plus élevé (par exemple $\times9{,}8$ à 65~dB contre $\times6{,}8$ à 64~dB pour zfp), et même une erreur de produit plus faible ($8{,}9\cdot10^{-5}$ contre $2{,}8\cdot10^{-4}$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig10_bornes_cout.pdf}
+\caption{Surcoût en temps par répétition selon la borne, à $n=128$ (tirets) et $n=512$ (traits pleins). Référence : temps brut de la campagne principale.}\label{fig:bornescout}
+\end{figure}
+
+\paragraph{Une borne serrée coûte plus cher.} Plus la borne est serrée, plus le flux compressé est long à produire et à relire (figure~\ref{fig:bornescout}). À $n=512$, le surcoût en temps de Cholesky passe de $\times1{,}27$ ($e=10^{-2}$) à $\times1{,}72$ ($e=10^{-6}$) avec zfp, et de $\times1{,}24$ à $\times1{,}51$ avec SZ3 ; dans la campagne complémentaire, où la puissance est stable, l'énergie par répétition augmente de 36~\% (zfp) et 22~\% (SZ3) entre ces deux bornes. Le produit matriciel reste à $\times0{,}95$ à $\times1{,}01$ quelle que soit la borne : la compression y est noyée dans le calcul. À $n=128$, SZ3 devient très coûteux aux bornes serrées ($\times6{,}7$ pour Cholesky et $\times9{,}4$ pour Gauss à $e=10^{-6}$), alors que zfp varie moins ($\times3{,}8$ à $\times5{,}0$).
+
+\subsection{Erreur du produit matriciel}\label{sec:prod}
+\begin{table}[H]
+\centering
+\caption{Erreur relative du produit $\norm{\tilde A\tilde A-AA}/\norm{AA}$ (option \cmd{--check}).}\label{tab:prod}
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Borne} & \textbf{Compresseur} & $n=64$ & $n=128$ & $n=256$ & $n=512$ \\
+\midrule
+\multirow{2}{*}{$e=10^{-6}$} & zfp & \num{1.9e-8} & \num{1.7e-8} & \num{5.0e-8} & \num{3.3e-8} \\
+ & SZ3 & \num{1.2e-7} & \num{1.1e-7} & \num{2.0e-7} & \num{8.6e-8} \\
+\midrule
+\multirow{2}{*}{$e=10^{-4}$} & zfp & \num{2.4e-6} & \num{2.0e-6} & \num{3.2e-6} & \num{2.2e-6} \\
+ & SZ3 & \num{1.2e-5} & \num{1.0e-5} & \num{2.1e-5} & \num{8.3e-6} \\
+\midrule
+\multirow{2}{*}{$e=10^{-3}$} & zfp & \num{1.9e-5} & \num{1.7e-5} & \num{5.2e-5} & \num{3.5e-5} \\
+ & SZ3 & \num{1.3e-4} & \num{1.1e-4} & \num{1.9e-4} & \num{8.9e-5} \\
+\midrule
+\multirow{2}{*}{$e=10^{-2}$} & zfp & \num{1.6e-4} & \num{1.4e-4} & \num{4.1e-4} & \num{2.8e-4} \\
+ & SZ3 & \num{1.3e-3} & \num{1.2e-3} & \num{2.9e-3} & \num{1.2e-3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+L'erreur relative du produit vaut environ $e/50$ avec zfp et $e/10$ avec SZ3, sans dépendance nette à $n$ : les erreurs de compression, petites et de signes variés, se compensent en partie dans les sommes du produit. Le produit matriciel est donc le noyau le plus tolérant : à $e=10^{-2}$, il garde 3 chiffres exacts avec un taux de $\times42$ (SZ3), pour un surcoût en temps nul à $n=512$.
+
+\subsection{Gauss sur une matrice régularisée}\label{sec:gaussreg}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig11_gauss_regularise.pdf}
+\caption{Gauss sur $A+nI$ ($e=10^{-4}$). À gauche : erreur de la solution, comparée à Gauss sur le bloc brut (pointillés, campagne principale). À droite : surcoût énergétique compressé / brut, mesuré dans la même campagne (moyenne $\pm$ écart-type propagé, 10 runs).}\label{fig:gaussreg}
+\end{figure}
+L'option \cmd{--shift n} résout $(A+nI)x=b$ avec $b=(A+nI)\mathbf 1$. Comme $0\le a_{ij}\le1$ après normalisation, la somme hors diagonale d'une ligne reste inférieure à $n$ : la matrice est à diagonale strictement dominante, bien conditionnée, et le pivot partiel ne permute plus de lignes. Le résultat est net (figure~\ref{fig:gaussreg}) : l'erreur passe de 1 à 150 sur le bloc brut à $1{,}6\cdot10^{-4}$ à $1{,}2\cdot10^{-3}$ avec zfp et $1{,}1\cdot10^{-3}$ à $1{,}1\cdot10^{-2}$ avec SZ3. Le surcoût énergétique, mesuré cette fois avec la référence brute de la même campagne, décroît de $\times4{,}2$ à $\times4{,}3$ ($n=64$) à $\times1{,}29\pm0{,}04$ (zfp) et $\times1{,}25\pm0{,}05$ (SZ3) à $n=512$, comme le prévoit le modèle $O(n^2)/O(n^3)$.
+
+Une précaution de lecture : la borne est relative à l'étendue de la matrice compressée, ici dominée par la diagonale ($\approx n$). À $n=512$, la tolérance absolue vaut donc $\varepsilon_{\text{abs}}\approx0{,}05$, soit 5~\% de la plus grande valeur hors diagonale. C'est ce qui explique les taux élevés de SZ3 ($\times166$ à $n=512$), et c'est la dominance diagonale, pas la finesse de la compression, qui garde la solution précise.
 
 % ======================================================================
 \section{Limites de la mesure}\label{sec:limites}
@@ -810,8 +917,8 @@ Les 360 runs de base (\cmd{-r 0}) durent moins d'une milliseconde ; PowerJoular,
 Chaque run compte 6 ou 7 échantillons alors que la boucle dure 5,0 à 5,3~s (les 2~s de délai avant la boucle et la seconde après sont en partie captées). Si ces échantillons supplémentaires ne valent pas 0, l'énergie absolue par répétition est surestimée d'environ 40~\%, à peu près de la même façon pour toutes les configurations. Les \textbf{rapports} compressé/brut (figure~\ref{fig:surcout}) sont donc peu affectés ; les \textbf{joules absolus} doivent être lus comme une borne haute. Correction proposée : mesurer chaque configuration avec deux durées de boucle (5~s et 10~s) et prendre la différence, ce qui annule le coût fixe.
 \end{attention}
 
-\begin{attention}[3. Erreur du produit matriciel non mesurée (\texttt{prod\_rel\_err} = NaN)]
-La comparaison avec le produit brut n'est faite qu'avec l'option \cmd{--check}, qui n'était pas passée pendant la campagne. L'erreur sur $C=\tilde A\tilde A$ manque donc ; le PSNR de $\tilde A$ la remplace dans la figure~\ref{fig:erreur}. Une campagne courte avec \cmd{--check} suffirait à la combler.
+\begin{attention}[3. Erreur du produit mesurée à part]
+Dans la campagne principale, \cmd{--check} n'était pas passée et \cmd{prod\_rel\_err} vaut NaN ; la figure~\ref{fig:erreur} utilise donc le PSNR de $\tilde A$. Cette erreur a été mesurée ensuite, dans des runs sans PowerJoular (tableau~\ref{tab:prod}), ce qui suffit puisqu'elle ne dépend pas de la mesure d'énergie.
 \end{attention}
 
 \begin{attention}[4. Creux de puissance à $n=256$]
@@ -820,10 +927,11 @@ Les trois algorithmes montrent une puissance plus faible à $n=256$ (Gauss brut 
 
 \paragraph{Autres limites.}
 \begin{itemize}
-  \item \textbf{Barres d'erreur larges à $n=64$} : une répétition dure de 60~µs à 1~ms, le bruit domine (écart-type de 30 à 40~\% sur le surcoût).
+  \item \textbf{Barres d'erreur larges à $n=64$} : une répétition dure de 60~µs à 1~ms, le bruit domine (écart-type de 30 à 40~\% sur le surcoût) et la distribution des runs est bimodale (figure~\ref{fig:distribution}).
   \item \textbf{Attribution au processus} : PowerJoular répartit la puissance CPU selon la charge ; ce n'est pas une mesure physique, et RAPL ne couvre pas la DRAM sur ce processeur, alors que le produit matriciel à $n=512$ est limité par la mémoire.
   \item \textbf{Un seul bloc, un seul champ} : les blocs emboîtés partagent leur contenu ; le pic de taux à $n=256$ et les valeurs de $\kappa$ sont propres à cette zone de CLDHGH.
-  \item \textbf{Une seule borne} ($e=10^{-4}$) et une seule stratégie (\emph{full}) ont été mesurées.
+  \item \textbf{Couverture partielle} : une seule stratégie (\emph{full}) a été mesurée, et le balayage des bornes ne couvre que $n=128$ et $512$.
+  \item \textbf{Deux sessions de mesure} : la puissance diffère de 15 à 35~\% entre la campagne principale et la campagne complémentaire (section~\ref{sec:complements}) ; seules les comparaisons à l'intérieur d'une même campagne, ou en temps, sont fiables.
 \end{itemize}
 
 % ======================================================================
@@ -842,6 +950,9 @@ Taux, matrice SPD & $\times3{,}7$ à $\times6{,}3$ & \textcolor{greenok}{$\black
 PSNR de $\tilde A$ & \textcolor{greenok}{$\blacktriangle$} 102 à 109 dB (borne sous-utilisée) & $\approx85$ dB (borne pleinement utilisée) \\
 Précision Cholesky & \textcolor{greenok}{$\blacktriangle$} $2\cdot10^{-4}$ à $9\cdot10^{-4}$ & $2\cdot10^{-3}$ à $1{,}6\cdot10^{-2}$ \\
 Précision Gauss (bloc brut) & 1 à 37 (inutilisable) & 18 à 150 (inutilisable) \\
+Précision Gauss ($A+nI$) & \textcolor{greenok}{$\blacktriangle$} $1{,}6\cdot10^{-4}$ à $1{,}2\cdot10^{-3}$ & $1{,}1\cdot10^{-3}$ à $1{,}1\cdot10^{-2}$ \\
+Erreur du produit & \textcolor{greenok}{$\blacktriangle$} $\approx e/50$ & $\approx e/10$ \\
+\textbf{À PSNR égal} (Cholesky, $n=512$) & $e=10^{-2}$ : 70 dB, $\times12{,}8$, erreur 0,20 & \textcolor{greenok}{$\blacktriangle$} $e=10^{-3}$ : 66 dB, $\times58$, erreur 0,21 \\
 Surcoût énergie, $n=512$, solveurs & $\times1{,}48$ (Gauss), $\times1{,}60$ (Cholesky) & \textcolor{greenok}{$\blacktriangle$} $\times1{,}28$, $\times1{,}48$ \\
 Surcoût énergie, $n=512$, produit & $\times1{,}00\pm0{,}14$ & $\times1{,}05\pm0{,}16$ (égalité dans le bruit) \\
 Vitesse & compression rapide aux petites tailles & \textcolor{greenok}{$\blacktriangle$} décompression plus rapide \\
@@ -850,7 +961,7 @@ Opérations sur compressé & blocs $4\times4$ indépendants, accès aléatoire p
 \end{tabularx}
 \end{table}
 
-Aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs, zfp gagne en précision. Le choix dépend de ce qui compte pour l'application.
+À borne égale, aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs, zfp gagne en précision. Mais la campagne complémentaire montre que cet avantage de zfp tient à la borne qu'il n'utilise pas : à PSNR égal, les deux donnent la même erreur et SZ3 compresse plus (section~\ref{sec:bornes}). zfp garde l'avantage quand la borne est imposée de l'extérieur, aux bornes serrées sur les petites tailles (où SZ3 ralentit), et pour l'accès aléatoire par blocs.
 
 % ======================================================================
 \section{Recommandations}\label{sec:reco}
@@ -858,10 +969,11 @@ Aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs,
 \begin{enumerate}[label=\textbf{R\arabic*.},leftmargin=*]
   \item \textbf{Ne pas compresser pour économiser de l'énergie de calcul.} Quand les données sont déjà en mémoire, la compression n'apporte aucun gain : au mieux elle est gratuite (produit matriciel, $n\ge256$), sinon elle coûte 28 à 60~\% de plus à $n=512$ pour les solveurs. Son intérêt est ailleurs : stockage, transferts et entrées-sorties, où Wilkins \emph{et al.}~\cite{wilkins2025compress} montrent un gain énergétique net.
   \item \textbf{Réserver la compression aux noyaux qui dominent par leur calcul.} Le surcoût décroît en $1/n$ et d'autant plus vite que le noyau fait de flops par donnée (équation~\eqref{eq:surcout}) : produit matriciel dès $n\ge256$, solveurs seulement pour de grandes tailles ($n>512$).
-  \item \textbf{Adapter la borne au conditionnement.} Pour un solveur linéaire, il faut $\kappa(A)\,\norm{\delta A}/\norm A\ll1$, donc une borne relative $e\ll1/\kappa(A)$. Pour le bloc brut CLDHGH ($\kappa\sim10^{9}$), aucune compression avec perte utile n'est compatible avec une solution précise : il faut ne pas compresser, régulariser (\cmd{--shift}), ou ne compresser que des matrices bien conditionnées.
-  \item \textbf{zfp si la précision prime, SZ3 si le volume prime.} zfp donne 6 à 18 fois moins d'erreur sur Cholesky ; SZ3 compresse 1,5 à 3,8 fois mieux et coûte un peu moins à $n=512$.
+  \item \textbf{Adapter la borne au conditionnement.} Pour un solveur linéaire, il faut $\kappa(A)\,\norm{\delta A}/\norm A\ll1$, donc une borne relative $e\ll1/\kappa(A)$. Pour le bloc brut CLDHGH ($\kappa\sim10^{9}$), aucune compression avec perte utile n'est compatible avec une solution précise : il faut ne pas compresser, régulariser, ou ne compresser que des matrices bien conditionnées. Les mesures le confirment : même à $e=10^{-6}$, l'erreur reste de 0,6 à 22, alors que sur $A+nI$ elle tombe à $10^{-4}$ à $10^{-2}$ pour un surcoût de $\times1{,}25$ à $\times1{,}29$ à $n=512$.
+  \item \textbf{Comparer les compresseurs à qualité égale, pas à borne égale.} À borne égale, zfp donne 6 à 18 fois moins d'erreur sur Cholesky ; à PSNR égal, l'erreur est la même et SZ3 compresse 1,2 à 4,6 fois mieux. Choisir SZ3 pour un niveau de précision visé, zfp quand une borne garantie est imposée ou que les blocs doivent être lus séparément.
+  \item \textbf{Prendre la borne la plus lâche que l'algorithme tolère.} L'erreur suit $e$ à peu près linéairement, alors que le coût croît quand $e$ diminue (Cholesky, $n=512$ : $\times1{,}24$ à $\times1{,}27$ à $e=10^{-2}$, $\times1{,}51$ à $\times1{,}72$ à $e=10^{-6}$). Le produit matriciel supporte $e=10^{-2}$ (erreur $\le3\cdot10^{-3}$, taux $\times42$ avec SZ3) ; Cholesky demande $e\le10^{-4}$ pour garder 2 à 3 chiffres.
   \item \textbf{Optimiser le noyau avant de choisir le compresseur.} Le produit matriciel naïf passe de 3 à 20~nJ par flop quand il sort du cache ; un ordre de boucles $i,k,j$ ou un découpage par blocs ferait gagner bien plus que n'importe quel réglage de compression.
-  \item \textbf{Améliorer la mesure.} Différence de deux durées de boucle, entrelacement aléatoire des configurations, \cmd{--check} pour le produit, et vérification d'un fichier \fichier{pj.csv-<PID>.csv} brut.
+  \item \textbf{Améliorer la mesure.} Différence de deux durées de boucle, entrelacement aléatoire des configurations, référence brute mesurée dans chaque session, et publication des traces brutes \fichier{pj.csv-<PID>.csv} avec le dépôt.
 \end{enumerate}
 
 % ======================================================================
@@ -870,7 +982,7 @@ Aucun compresseur ne domine : SZ3 gagne en taux et en énergie sur les solveurs,
 Cette section permet à un lecteur de refaire toute la chaîne, de la compilation aux figures, et de savoir où se trouve chaque chiffre du rapport.
 
 \begin{resultat}[Dépôt GitHub du projet]
-Tout le travail est disponible publiquement :\\[1mm] \href{\depot}{\texttt{\depot}}
+Tout le travail (code, scripts, données agrégées et traces brutes) est déposé sur GitHub. Le dépôt est privé ; l'accès est ouvert sur demande auprès de l'auteur :\\[1mm] \href{\depot}{\texttt{\depot}}
 \begin{lstlisting}
 git clone https://github.com/CodingYayaToure/green-computing-compression.git
 cd green-computing-compression
@@ -892,6 +1004,7 @@ green-computing-c/
 |   |-- smoke_test.sh      vérifie chaque algo x compresseur
 |   |-- measure.sh         un run sous PowerJoular
 |   |-- campaign.sh        campagne complète (runs + runs de base)
+|   |-- complements.sh     bornes, erreur du produit, Gauss régularisé
 |   `-- summarize.py       agrégation -> runs.csv, summary.csv
 |-- data/CLDHGH_1_1800_3600.f32     champ CESM-ATM (SDRBench)
 `-- results/
@@ -907,10 +1020,15 @@ green-computing-c/
         |-- ...            (720 dossiers)
         |-- runs.csv       un run par ligne
         `-- summary.csv    moyenne / écart-type par configuration
+    `-- complements/       campagne complémentaire
+        |-- matmul_check/bench.csv      erreur du produit
+        |-- bornes/        run_*/, runs.csv, summary.csv
+        `-- gauss_shift/   run_*/, runs.csv, summary.csv
 figures/
-|-- plot_figures.py        génère fig1..fig7 et chiffres_cles.csv
-|-- donnees/{runs,summary}.csv
-|-- fig1..fig7 (.pdf et .png), chiffres_cles.csv, interpretation.md
+|-- plot_figures.py        génère fig1..fig8 et chiffres_cles.csv
+|-- plot_complements.py    génère fig9..fig11 et complements_chiffres.csv
+|-- donnees/{runs,summary}.csv, donnees/complements/*.csv
+|-- fig1..fig11 (.pdf et .png), chiffres_cles.csv, interpretation.md
 rapport/                   ce rapport (rapport.tex, figures/, images/)
 \end{lstlisting}
 
@@ -965,7 +1083,17 @@ cp results/cesm/{runs,summary}.csv ../figures/donnees/
 cd ../figures && python3 plot_figures.py donnees/summary.csv donnees/runs.csv .
 \end{lstlisting}
 
-\paragraph{7. Recompiler ce rapport.}
+\paragraph{7. La campagne complémentaire (environ 1~h~30).}
+\begin{lstlisting}
+sudo bash scripts/complements.sh               # -> results/complements/
+mkdir -p ../figures/donnees/complements
+cp results/complements/bornes/summary.csv ../figures/donnees/complements/bornes_summary.csv
+cp results/complements/gauss_shift/summary.csv ../figures/donnees/complements/gauss_shift_summary.csv
+cp results/complements/matmul_check/bench.csv ../figures/donnees/complements/matmul_check_bench.csv
+cd ../figures && python3 plot_complements.py donnees/summary.csv donnees/complements .
+\end{lstlisting}
+
+\paragraph{8. Recompiler ce rapport.}
 \begin{lstlisting}
 cd rapport && latexmk -pdf rapport.tex      # ou : pdflatex rapport.tex (deux fois)
 \end{lstlisting}
@@ -990,6 +1118,10 @@ Fig.~\ref{fig:surcout}, tab.~\ref{tab:surcout} (surcoût) & \fichier{figures/fig
 Fig.~\ref{fig:ratio}, tab.~\ref{tab:taux} (taux, PSNR) & \fichier{figures/fig5\_ratio\_vs\_psnr.pdf} & \cmd{plot\_figures.py} \\
 Fig.~\ref{fig:repartition} (répartition) & \fichier{figures/fig6\_repartition\_temps.pdf} (temps de \fichier{runs.csv}) & \cmd{plot\_figures.py} \\
 Fig.~\ref{fig:puissance} (puissance) & \fichier{figures/fig7\_puissance\_moyenne.pdf} & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:distribution} (distribution) & \fichier{figures/fig8\_distribution\_runs.pdf} (\fichier{runs.csv}) & \cmd{plot\_figures.py} \\
+Fig.~\ref{fig:bornes}, \ref{fig:bornescout}, tab.~\ref{tab:tauxbornes} (bornes) & \fichier{results/complements/bornes/summary.csv}, \fichier{figures/fig9}, \fichier{fig10} & \cmd{complements.sh}, \cmd{plot\_complements.py} \\
+Tab.~\ref{tab:prod} (erreur du produit) & \fichier{results/complements/matmul\_check/bench.csv} & \cmd{complements.sh} \\
+Fig.~\ref{fig:gaussreg} (Gauss régularisé) & \fichier{results/complements/gauss\_shift/summary.csv}, \fichier{figures/fig11} & \cmd{complements.sh}, \cmd{plot\_complements.py} \\
 Tableaux~\ref{tab:n512}, \ref{tab:flop}, annexe~\ref{ann:chiffres} & \fichier{figures/chiffres\_cles.csv} & \cmd{plot\_figures.py} \\
 \bottomrule
 \end{tabularx}
@@ -1007,14 +1139,14 @@ Avant la campagne complète, une campagne courte (\cmd{RUNS=2}, $n=64$ et $512$,
 % ======================================================================
 \section{Conclusion et perspectives}
 % ======================================================================
-Ce projet a mesuré avec PowerJoular l'énergie, le temps et la précision de trois noyaux d'algèbre linéaire sur des blocs réels CESM-ATM, bruts ou compressés par zfp et SZ3 à la même borne d'erreur. Trois enseignements dominent. D'abord, l'énergie suit le temps : la puissance du processus varie peu, et le surcoût énergétique de la compression est un surcoût de temps, qui décroît en $1/n$ parce que la compression coûte $O(n^2)$ et le calcul $O(n^3)$. Ensuite, la précision est gouvernée par le conditionnement : la même compression laisse Cholesky exploitable et rend Gauss sur le bloc brut inutilisable, conformément à la borne $\kappa(A)\,\norm{\delta A}/\norm A$. Enfin, zfp et SZ3 font des choix opposés à garantie égale : SZ3 maximise le taux, zfp la fidélité.
+Ce projet a mesuré avec PowerJoular l'énergie, le temps et la précision de trois noyaux d'algèbre linéaire sur des blocs réels CESM-ATM, bruts ou compressés par zfp et SZ3 à la même borne d'erreur. Trois enseignements dominent. D'abord, l'énergie suit le temps : la puissance du processus varie peu, et le surcoût énergétique de la compression est un surcoût de temps, qui décroît en $1/n$ parce que la compression coûte $O(n^2)$ et le calcul $O(n^3)$. Ensuite, la précision est gouvernée par le conditionnement : la même compression laisse Cholesky exploitable et rend Gauss sur le bloc brut inutilisable, conformément à la borne $\kappa(A)\,\norm{\delta A}/\norm A$. Enfin, zfp et SZ3 font des choix opposés à garantie égale : SZ3 maximise le taux, zfp la fidélité ; mais à qualité égale, l'erreur des solveurs est la même et SZ3 compresse davantage. La campagne complémentaire précise aussi le réglage : l'erreur suit la borne linéairement, une borne serrée coûte plus cher, et une matrice bien conditionnée ($A+nI$) rend Gauss compatible avec la compression.
 
 \paragraph{Perspectives.}
 \begin{itemize}
   \item Corriger la mesure (deux durées de boucle, entrelacement des configurations, mesure de la DRAM si disponible) et refaire la campagne.
-  \item Balayer la borne $e$ (de $10^{-2}$ à $10^{-6}$) pour tracer le front énergie / précision, et comparer zfp et SZ3 à PSNR égal.
+  \item Refaire le balayage des bornes à toutes les tailles, avec une référence brute dans la même session, et ajouter le mode taux fixe de zfp.
   \item Mesurer la stratégie \emph{tiles} et une version par blocs du produit matriciel.
-  \item Étudier d'autres champs SDRBench (Hurricane, Nyx) et la variante \cmd{--shift} de Gauss.
+  \item Étudier d'autres champs SDRBench (Hurricane, Nyx) et d'autres régularisations que $A+nI$, plus proches du bloc d'origine.
   \item Ajouter le coût d'écriture et de lecture disque pour évaluer le scénario où la compression devient rentable~\cite{wilkins2025compress}.
 \end{itemize}
 
@@ -1085,6 +1217,33 @@ Cholesky & SZ3 & 512 & \num{0.247} & \num{0.0386} & 14{,}08 & 85{,}35 & \num{0.0
 \bottomrule
 \end{longtable}
 }
+
+\subsection{Correspondance avec le sujet}\label{ann:conformite}
+\begin{table}[H]
+\centering\small
+\caption{Chaque demande du sujet~\cite{sujet} et l'endroit où elle est traitée.}\label{tab:conformite}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+\textbf{Demande du sujet} & \textbf{Traitement} \\
+\midrule
+Produit matriciel $O(n^3)$, Gauss avec pivot partiel, Cholesky en C & \fichier{src/algos.c}, section~\ref{sec:algos} \\
+$x=\mathbf 1$, $b=Ax$, résoudre $Ax=b$ ; $A$ SPD pour Cholesky & section~\ref{sec:algos} ($A=B^TB+nI$) \\
+Blocs SDRBench $n=64,128,256,512$, provenance documentée & section~3.2, figure~\ref{fig:blocs} \\
+zfp et SZ compilés et liés, stratégie de compression & \fichier{src/compress.c}, section~\ref{sec:compression} \\
+Paramètres de compression justifiés & section~\ref{sec:compression} ; quatre bornes, section~\ref{sec:bornes} \\
+PowerJoular installé, consommation du processus & section~3.5, figure~\ref{fig:chaine} \\
+10 runs, moyenne et écart-type (énergie et temps) & \fichier{summary.csv}, tableau~\ref{tab:n512}, figure~\ref{fig:distribution} \\
+Traces CSV de PowerJoular conservées & \fichier{results/*/run\_*/pj.csv*}, section~\ref{sec:repro} \\
+Courbes, histogrammes, consommation par opération & figures~\ref{fig:energie} à~\ref{fig:gaussreg}, section~\ref{sec:flop} \\
+Compromis énergie, performance, dégradation numérique & sections~\ref{sec:resultats}, \ref{sec:analyse} et~\ref{sec:complements} \\
+Comparaison zfp / SZ & section~\ref{sec:comparaison} \\
+Pertinence de zfp et SZ dans le calcul, recommandations & section~\ref{sec:reco} \\
+Code, scripts de compilation et d'exécution, configuration & \fichier{Makefile}, \fichier{scripts/}, \fichier{config.txt} \\
+Données brutes et scripts d'analyse & \fichier{results/}, \fichier{summarize.py}, \fichier{plot\_figures.py}, \fichier{plot\_complements.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Restent hors du périmètre mesuré : la stratégie \emph{tiles} (implémentée, non mesurée) et le calcul directement dans le domaine compressé, que les API publiques de zfp et SZ3 n'exposent pas.
 
 \subsection{Options de \texttt{gc\_bench}}
 \begin{table}[H]

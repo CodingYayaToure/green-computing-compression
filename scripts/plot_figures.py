@@ -13,6 +13,7 @@ Sorties (PNG 200 dpi + PDF vectoriel) dans dossier_sortie (défaut : dossier du 
     fig5_ratio_vs_psnr     taux de compression vs PSNR, zfp et SZ3
     fig6_repartition_temps part compression / décompression / calcul dans la boucle
     fig7_puissance_moyenne puissance moyenne du processus (contrôle de cohérence)
+    fig8_distribution_runs distribution des 10 runs (boîtes à moustaches, écart à la médiane)
 et chiffres_cles.csv (tableau récapitulatif).
 Dépendances : pandas, numpy, matplotlib.
 """
@@ -230,6 +231,36 @@ def main(summary_path, runs_path, out):
     axes[0].legend(frameon=False, loc="lower left", ncol=3)
     fig.suptitle("Puissance moyenne du processus (3,5 à 7,6 W) : pas d'écart systématique brut / compressé, l'énergie suit le temps", y=1.03)
     save(fig, out, "fig7_puissance_moyenne")
+
+    # 8. Distribution des runs : écart de chaque run à la médiane de sa configuration
+    meas["e_rep"] = meas.energy_j / meas.reps
+    meas["ecart"] = 100 * (meas.e_rep / meas.groupby(["algo", "compressor", "n"]).e_rep.transform("median") - 1)
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.4), sharey=True)
+    rng = np.random.default_rng(0)
+    for ax, (algo, alabel) in zip(axes, ALGOS):
+        for i, n in enumerate(NS):
+            for k, (comp, lab, color, mk) in enumerate(COMPS):
+                v = meas[(meas.algo == algo) & (meas.compressor == comp) & (meas.n == n)].ecart.values
+                x = i + (k - 1) * 0.27
+                ax.boxplot(v, positions=[x], widths=0.22, showfliers=False, patch_artist=True,
+                           boxprops=dict(facecolor=color, alpha=0.18, edgecolor=color),
+                           medianprops=dict(color=color, lw=1.5), whiskerprops=dict(color=color),
+                           capprops=dict(color=color))
+                ax.scatter(x + rng.uniform(-0.06, 0.06, len(v)), v, s=7, color=color, marker=mk,
+                           zorder=3, label=lab if i == 0 else None)
+        ax.axhline(0, color="0.6", lw=0.8, zorder=0)
+        ax.set_xticks(range(len(NS)))
+        ax.set_xticklabels([str(n) for n in NS])
+        ax.set_xlabel("taille n (matrice n × n)")
+        ax.set_title(alabel)
+        ax.grid(True, axis="y", alpha=0.25)
+    axes[0].set_ylabel("écart à la médiane de la configuration (%)")
+    axes[0].legend(frameon=False, loc="upper right")
+    fig.suptitle("Distribution de l'énergie par répétition sur les 10 runs de chaque configuration", y=1.02)
+    save(fig, out, "fig8_distribution_runs")
+    disp = meas.groupby(["algo", "compressor", "n"]).e_rep.agg(
+        lambda v: 100 * (np.percentile(v, 75) - np.percentile(v, 25)) / np.median(v)).rename("iqr_pct")
+    print(disp.groupby(level="n").agg(["min", "median", "max"]).round(1))
 
     # Tableau récapitulatif
     key = s[["algo", "compressor", "n", "energy_per_rep_j_mean", "energy_per_rep_j_std",

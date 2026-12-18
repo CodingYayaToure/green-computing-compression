@@ -51,7 +51,7 @@ Les simulations scientifiques produisent des volumes de données que l'on compre
 | **Compresseurs** | aucun (référence), zfp (précision fixe), SZ3 (borne absolue), même borne d'erreur relative `e = 1e-4` |
 | **Données** | blocs n × n extraits du champ CLDHGH de CESM-ATM (SDRBench), n = 64, 128, 256, 512 |
 | **Mesure** | PowerJoular 2.0.0 sur compteurs RAPL, énergie attribuée au processus, 10 runs par configuration |
-| **Campagne** | 720 runs, 0 échec, analyse en Python (pandas, matplotlib) |
+| **Campagne** | 720 runs, 0 échec, plus 480 runs complémentaires (bornes 1e-6 à 1e-2, Gauss régularisé), analyse en Python (pandas, matplotlib) |
 
 ```mermaid
 flowchart LR
@@ -77,7 +77,10 @@ Campagne complète, bloc CESM-ATM CLDHGH, **n = 512**, moyenne de 10 runs. Le su
 - **La compression coûte O(n²), le calcul O(n³)** : le surcoût baisse quand n grandit. Pour le produit matriciel, il devient négligeable dès n = 256 (2 à 3 % du temps de boucle à n = 512).
 - **La puissance du processus reste entre 3,5 et 7,6 W** : sur cette machine, l'énergie suit le temps de calcul.
 - **Gauss sur un bloc brut compressé ne donne plus aucun chiffre exact.** Le bloc est mal conditionné (κ de 3e6 à 2e9), l'erreur de compression est amplifiée. Le résidu reste à 1e-16 : le solveur est stable, il résout simplement un autre système.
-- **zfp privilégie la précision, SZ3 le taux.** Sur Cholesky, zfp est 6 à 18 fois plus précis, SZ3 compresse 1,5 à 3,8 fois mieux.
+- **À borne égale, zfp privilégie la précision et SZ3 le taux.** Sur Cholesky, zfp est 6 à 18 fois plus précis, SZ3 compresse 1,5 à 3,8 fois mieux.
+- **À PSNR égal, la même erreur.** En balayant la borne de 1e-6 à 1e-2, l'erreur de Cholesky de zfp et de SZ3 tombe sur une même courbe : à précision égale, SZ3 compresse 1,2 à 4,6 fois mieux.
+- **L'erreur suit la borne, le coût aussi.** L'erreur croît à peu près comme `e` ; une borne serrée coûte plus cher (Cholesky, n = 512 : surcoût × 1,24 à × 1,27 à e = 1e-2, × 1,51 à × 1,72 à e = 1e-6). Le produit matriciel garde une erreur relative de `e/50` (zfp) à `e/10` (SZ3).
+- **Gauss redevient utilisable sur une matrice bien conditionnée.** Sur A + n·I, l'erreur tombe à 1e-4 à 1e-2 pour un surcoût de × 1,25 à × 1,29 à n = 512.
 
 ## Démarrage rapide
 
@@ -183,6 +186,10 @@ PowerJoular prend un échantillon par seconde, d'où les répétitions `-T 5`. C
 <img src="docs/figures/fig2_temps_vs_n.png" alt="Temps par répétition" width="100%">
 <img src="docs/figures/fig6_repartition_temps.png" alt="Répartition du temps de boucle" width="100%">
 <img src="docs/figures/fig7_puissance_moyenne.png" alt="Puissance moyenne du processus" width="100%">
+<img src="docs/figures/fig8_distribution_runs.png" alt="Distribution des 10 runs par configuration" width="100%">
+<img src="docs/figures/fig9_bornes_qualite.png" alt="Effet de la borne d'erreur sur le taux et la précision" width="100%">
+<img src="docs/figures/fig10_bornes_cout.png" alt="Surcoût en temps selon la borne" width="100%">
+<img src="docs/figures/fig11_gauss_regularise.png" alt="Gauss sur la matrice régularisée" width="100%">
 
 </details>
 
@@ -204,6 +211,10 @@ sudo INPUT=data/CLDHGH_1_1800_3600.f32 DIMS=3600,1800 OFFSET=1000,500 ./scripts/
 # Agrégation puis figures
 python3 scripts/summarize.py results/cesm
 python3 scripts/plot_figures.py results/cesm/summary.csv results/cesm/runs.csv docs/figures
+
+# Campagne complémentaire (480 runs, environ 1 h 30) puis figures 9 à 11
+sudo bash scripts/complements.sh
+python3 scripts/plot_complements.py docs/donnees/summary.csv docs/donnees/complements docs/figures
 ```
 
 Pour un premier essai rapide : `RUNS=3 SIZES="128 512"`. Les données agrégées de la campagne présentée ici sont dans [`docs/donnees/`](docs/donnees).
@@ -224,21 +235,24 @@ scripts/
 ├── smoke_test.sh    vérifie chaque couple algorithme × compresseur
 ├── measure.sh       un run sous PowerJoular
 ├── campaign.sh      campagne complète (10 runs + runs de base)
+├── complements.sh   bornes 1e-2 à 1e-6, erreur du produit, Gauss régularisé
 ├── summarize.py     énergie par répétition, moyenne et écart-type
-└── plot_figures.py  figures et tableau des chiffres clés
+├── plot_figures.py  figures 1 à 8 et tableau des chiffres clés
+└── plot_complements.py  figures 9 à 11 (bornes, Gauss régularisé)
 docs/
 ├── animation.gif    déroulé animé du projet
 ├── figures/         figures de la campagne CESM
-└── donnees/         runs.csv, summary.csv, chiffres_cles.csv
+└── donnees/         runs.csv, summary.csv, chiffres_cles.csv, complements/
 ```
 
 ## Limites connues
 
 1. **Runs de base trop courts.** Les runs `-r 0` durent moins d'une milliseconde et PowerJoular n'enregistre rien : le coût fixe du processus n'est pas soustrait. Les rapports compressé / brut restent valables, les joules absolus sont sans doute surestimés. Correction prévue : mesurer deux durées de boucle (5 s et 10 s) et prendre la différence.
-2. **Gauss sur bloc brut** : résultat attendu vu le conditionnement, pas un bogue. `--shift` donne une variante mieux conditionnée, à présenter à part.
+2. **Gauss sur bloc brut** : résultat attendu vu le conditionnement, pas un bogue. La variante `--shift n` (A + n·I) est mesurée dans la campagne complémentaire.
 3. **Cholesky** : la compression peut casser la symétrie ou la définie positivité de A (statut `not_spd`). Le code n'utilise que le triangle inférieur.
 4. **PowerJoular estime** la part du processus à partir de sa charge CPU ; RAPL ne mesure pas la mémoire sur toutes les machines.
-5. **Erreur du produit** : `prod_rel_err` n'est pas renseignée pendant la campagne, le PSNR de A la remplace.
+5. **Erreur du produit** : mesurée à part avec `--check`, sans PowerJoular (le produit de référence fausserait l'énergie).
+6. **Deux sessions de mesure** : la puissance diffère de 15 à 35 % entre la campagne principale et la campagne complémentaire. Les bornes sont comparées en temps, l'énergie seulement à l'intérieur d'une même campagne.
 
 ## Auteur et contact
 
