@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌱 Green Computing : énergie du calcul sur matrices compressées
+# Green Computing : énergie du calcul sur matrices compressées
 
 **Combien coûte, en joules, le fait de calculer sur des données scientifiques compressées avec zfp ou SZ3 ?**
 
@@ -18,6 +18,7 @@ Produit matriciel, Gauss et Cholesky en C, mesurés avec PowerJoular sur des blo
 ![Linux](https://img.shields.io/badge/plateforme-Ubuntu-E95420?logo=ubuntu&logoColor=white)
 ![SDRBench](https://img.shields.io/badge/donn%C3%A9es-SDRBench%20CESM--ATM-8957e5)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)](LICENSE)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Yaya%20Toure-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/yaya-toure-8251a4280/)
 
 <img src="docs/animation.gif" alt="Animation du déroulé du projet : données, compression, décompression, calcul, mesure et résultats" width="100%">
 
@@ -27,58 +28,58 @@ Produit matriciel, Gauss et Cholesky en C, mesurés avec PowerJoular sur des blo
 
 ---
 
-## 📑 Sommaire
+## Sommaire
 
-- [Le projet en bref](#-le-projet-en-bref)
-- [Résultats clés](#-résultats-clés)
-- [Démarrage rapide](#-démarrage-rapide)
-- [Utilisation de `gc_bench`](#-utilisation-de-gc_bench)
-- [Méthode de mesure](#-méthode-de-mesure)
-- [Figures](#-figures)
-- [Reproduire la campagne](#-reproduire-la-campagne)
-- [Arborescence](#-arborescence)
-- [Limites connues](#-limites-connues)
-- [Auteur](#-auteur)
+- [Le projet en bref](#le-projet-en-bref)
+- [Résultats clés](#résultats-clés)
+- [Démarrage rapide](#démarrage-rapide)
+- [Utilisation de `gc_bench`](#utilisation-de-gc_bench)
+- [Méthode de mesure](#méthode-de-mesure)
+- [Figures](#figures)
+- [Reproduire la campagne](#reproduire-la-campagne)
+- [Arborescence](#arborescence)
+- [Limites connues](#limites-connues)
+- [Auteur et contact](#auteur-et-contact)
 
-## 🎯 Le projet en bref
+## Le projet en bref
 
 Les simulations scientifiques produisent des volumes de données que l'on compresse avec perte (zfp, SZ3) pour les stocker et les transférer. Ce projet mesure ce que coûte cette compression **au moment du calcul** : énergie, temps et précision.
 
 | | |
 |---|---|
-| 🧮 **Algorithmes** | produit matriciel naïf O(n³), élimination de Gauss avec pivot partiel, factorisation de Cholesky |
-| 🗜️ **Compresseurs** | aucun (référence), zfp (précision fixe), SZ3 (borne absolue), même borne d'erreur relative `e = 1e-4` |
-| 📦 **Données** | blocs n × n extraits du champ CLDHGH de CESM-ATM (SDRBench), n = 64, 128, 256, 512 |
-| ⚡ **Mesure** | PowerJoular 2.0.0 sur compteurs RAPL, énergie attribuée au processus, 10 runs par configuration |
-| 📈 **Campagne** | 720 runs, 0 échec, analyse en Python (pandas, matplotlib) |
+| **Algorithmes** | produit matriciel naïf O(n³), élimination de Gauss avec pivot partiel, factorisation de Cholesky |
+| **Compresseurs** | aucun (référence), zfp (précision fixe), SZ3 (borne absolue), même borne d'erreur relative `e = 1e-4` |
+| **Données** | blocs n × n extraits du champ CLDHGH de CESM-ATM (SDRBench), n = 64, 128, 256, 512 |
+| **Mesure** | PowerJoular 2.0.0 sur compteurs RAPL, énergie attribuée au processus, 10 runs par configuration |
+| **Campagne** | 720 runs, 0 échec, analyse en Python (pandas, matplotlib) |
 
 ```mermaid
 flowchart LR
-    A[📦 Bloc SDRBench<br/>float32 n × n] --> B[🗜️ Compression<br/>zfp ou SZ3]
-    B --> C[📤 Décompression]
-    C --> D[🧮 Calcul en double<br/>matmul, Gauss, Cholesky]
-    D --> E[⚡ PowerJoular + RAPL<br/>énergie du processus]
-    D --> F[🎯 Précision<br/>PSNR, ‖x − 1‖∞]
+    A[Bloc SDRBench<br/>float32 n × n] --> B[Compression<br/>zfp ou SZ3]
+    B --> C[Décompression]
+    C --> D[Calcul en double<br/>matmul, Gauss, Cholesky]
+    D --> E[PowerJoular + RAPL<br/>énergie du processus]
+    D --> F[Précision<br/>PSNR, ‖x − 1‖∞]
 ```
 
-## 📊 Résultats clés
+## Résultats clés
 
 Campagne complète, bloc CESM-ATM CLDHGH, **n = 512**, moyenne de 10 runs. Le surcoût est le rapport entre l'énergie compressée et l'énergie brute.
 
 | Algorithme | Brut | zfp | SZ3 | Taux zfp / SZ3 | Erreur ‖x − 1‖∞ zfp / SZ3 |
 |---|---:|---:|---:|---:|---:|
 | Produit matriciel | 5,44 J | **× 1,00** | **× 1,05** | 2,7 / 5,0 | PSNR 105 dB / 85 dB |
-| Gauss | 0,233 J | × 1,48 | × 1,28 | 2,7 / 5,0 | 37 / 150 ❌ |
-| Cholesky | 0,167 J | × 1,60 | × 1,48 | 4,5 / 14,1 | 9e-4 / 1,6e-2 ✅ |
+| Gauss | 0,233 J | × 1,48 | × 1,28 | 2,7 / 5,0 | 37 / 150 |
+| Cholesky | 0,167 J | × 1,60 | × 1,48 | 4,5 / 14,1 | 9e-4 / 1,6e-2 |
 
 **À retenir**
 
-- 🔋 **La compression coûte O(n²), le calcul O(n³)** : le surcoût baisse quand n grandit. Pour le produit matriciel, il devient négligeable dès n = 256 (2 à 3 % du temps de boucle à n = 512).
-- ⚖️ **La puissance du processus reste entre 3,5 et 7,6 W** : sur cette machine, l'énergie suit le temps de calcul.
-- ⚠️ **Gauss sur un bloc brut compressé ne donne plus aucun chiffre exact.** Le bloc est mal conditionné (κ de 3e6 à 2e9), l'erreur de compression est amplifiée. Le résidu reste à 1e-16 : le solveur est stable, il résout simplement un autre système.
-- 🎯 **zfp privilégie la précision, SZ3 le taux.** Sur Cholesky, zfp est 6 à 18 fois plus précis, SZ3 compresse 1,5 à 3,8 fois mieux.
+- **La compression coûte O(n²), le calcul O(n³)** : le surcoût baisse quand n grandit. Pour le produit matriciel, il devient négligeable dès n = 256 (2 à 3 % du temps de boucle à n = 512).
+- **La puissance du processus reste entre 3,5 et 7,6 W** : sur cette machine, l'énergie suit le temps de calcul.
+- **Gauss sur un bloc brut compressé ne donne plus aucun chiffre exact.** Le bloc est mal conditionné (κ de 3e6 à 2e9), l'erreur de compression est amplifiée. Le résidu reste à 1e-16 : le solveur est stable, il résout simplement un autre système.
+- **zfp privilégie la précision, SZ3 le taux.** Sur Cholesky, zfp est 6 à 18 fois plus précis, SZ3 compresse 1,5 à 3,8 fois mieux.
 
-## 🚀 Démarrage rapide
+## Démarrage rapide
 
 **Prérequis** : Linux, gcc, GNU Make, cmake, zfp et SZ3. PowerJoular et un processeur avec RAPL (Intel ou AMD) pour les mesures d'énergie.
 
@@ -107,7 +108,7 @@ make SZ3_PREFIX=/opt/sz3 ZFP_PREFIX=/usr    # installations ailleurs
 
 Un changement d'option recompile tout automatiquement. La compilation se fait en `-O2` sans `-march=native`, pour garder le même binaire d'un run à l'autre.
 
-## 🔧 Utilisation de `gc_bench`
+## Utilisation de `gc_bench`
 
 ```bash
 ./bin/gc_bench -a gauss -n 256 -c zfp -e 1e-4 -r 10
@@ -139,7 +140,7 @@ Colonnes de sortie : temps de préparation, de boucle, par répétition, de comp
 
 </details>
 
-## 🔬 Méthode de mesure
+## Méthode de mesure
 
 **Ce qu'un run fait**
 
@@ -163,7 +164,7 @@ Mêmes réglages pour les deux compresseurs : borne absolue = `e` × (max − mi
 
 PowerJoular prend un échantillon par seconde, d'où les répétitions `-T 5`. Chaque mesure est suivie d'un run de base (`-r 0`) qui fait la même préparation sans calcul. Énergie par répétition = (E<sub>mesure</sub> − moyenne des E<sub>base</sub>) / répétitions.
 
-## 📈 Figures
+## Figures
 
 <table>
   <tr>
@@ -185,7 +186,7 @@ PowerJoular prend un échantillon par seconde, d'où les répétitions `-T 5`. C
 
 </details>
 
-## 🔁 Reproduire la campagne
+## Reproduire la campagne
 
 ```bash
 # Données : champ CLDHGH de CESM-ATM (SDRBench), placé dans data/
@@ -209,7 +210,7 @@ Pour un premier essai rapide : `RUNS=3 SIZES="128 512"`. Les données agrégées
 
 **Environnement de mesure** : portable HP 15s, Ubuntu, gcc 15, PowerJoular 2.0.0, zfp 1.0.1, SZ3 3.4, gouverneur `performance`. L'intégration continue compile et teste le code sur Ubuntu 24.04 avec gcc 13.
 
-## 🗂️ Arborescence
+## Arborescence
 
 ```
 src/
@@ -231,7 +232,7 @@ docs/
 └── donnees/         runs.csv, summary.csv, chiffres_cles.csv
 ```
 
-## 🚧 Limites connues
+## Limites connues
 
 1. **Runs de base trop courts.** Les runs `-r 0` durent moins d'une milliseconde et PowerJoular n'enregistre rien : le coût fixe du processus n'est pas soustrait. Les rapports compressé / brut restent valables, les joules absolus sont sans doute surestimés. Correction prévue : mesurer deux durées de boucle (5 s et 10 s) et prendre la différence.
 2. **Gauss sur bloc brut** : résultat attendu vu le conditionnement, pas un bogue. `--shift` donne une variante mieux conditionnée, à présenter à part.
@@ -239,12 +240,16 @@ docs/
 4. **PowerJoular estime** la part du processus à partir de sa charge CPU ; RAPL ne mesure pas la mémoire sur toutes les machines.
 5. **Erreur du produit** : `prod_rel_err` n'est pas renseignée pendant la campagne, le PSNR de A la remplace.
 
-## 👤 Auteur
+## Auteur et contact
 
 **Yaya Toure**, Master 2 Calcul Haute Performance et Simulation (CHPS), Université de Perpignan Via Domitia.
 Projet encadré par **Pr Matthieu Martel**.
 
-## 📄 Licence
+Pour toute question ou collaboration, contactez-moi sur LinkedIn :
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Yaya%20Toure-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/yaya-toure-8251a4280/)
+
+## Licence
 
 Distribué sous licence MIT. Voir [LICENSE](LICENSE).
 
